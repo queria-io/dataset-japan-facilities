@@ -12,6 +12,7 @@ from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
 import openpyxl
+import xlrd
 
 
 @dataclass(frozen=True)
@@ -233,6 +234,67 @@ REGISTERS = {
             "phone": "営業所電話番号",
         },
     ),
+    "大分県食品営業許可施設一覧": Register(
+        "https://data.bodik.jp/dataset/1b0a322a-6355-4b47-8fe7-478ec1b7d5e9/resource/b8d40e46-9b97-48cd-86a3-3183d78c629a/download/440001_food_business_all.csv",
+        "大分県",
+        "CC BY 4.0",
+        {
+            "name": "施設名称",
+            "name_kana": "施設名称_カナ",
+            "address": "所在地_連結表記",
+            "city_raw": "施設所在地_市区町村",
+            "business_type": "営業の種類",
+            "license_no": "許可番号",
+            "license_date": "許可開始日",
+            "expire_date": "許可満了日",
+            "phone": "施設電話番号",
+            "lat": "緯度",
+            "lng": "経度",
+        },
+    ),
+    "埼玉県食品営業許可・届出施設一覧": Register(
+        "https://pref-saitama.maps.arcgis.com/sharing/rest/content/items/35e39b495baf4832a4e271ae9c6df0b9/data",
+        "埼玉県",
+        "公共データ利用規約（第1.0版, PDL1.0）",
+        {
+            "name": "施設_名称",
+            "address": "施設_所在地",
+            "business_type": "業種",
+            "license_no": "許可番号",
+            "license_date": "開始年月日",
+            "expire_date": "終了年月日",
+            "phone": "施設_電話番号",
+        },
+        extra=("https://pref-saitama.maps.arcgis.com/sharing/rest/content/items/7da15c2811db4a55953345b16299d462/data",),
+    ),
+    "越谷市食品営業許可・届出施設一覧": Register(
+        "https://www.city.koshigaya.saitama.jp/kurashi_shisei/fukushi/hokenjo/shokuhin/files/r8.3.31koukai.xls",
+        "埼玉県",
+        "公共データ利用規約（第1.0版, PDL1.0）",
+        {
+            "name": "屋号",
+            "address": "営業所所在地",
+            "business_type": "業種",
+            "license_no": "許可番号",
+            "license_date": "許可年月日",
+            "expire_date": "終了年月日",
+            "phone": "営業所電話番号",
+        },
+    ),
+    "藤沢市食品営業許可施設一覧": Register(
+        "https://www.city.fujisawa.kanagawa.jp/documents/28905/zende-ta202609houjine.csv",
+        "神奈川県",
+        "CC BY 4.0",
+        {
+            "name": "営業所名1",
+            "address": "営業所所在地1 営業所所在地2",
+            "business_type": "業種",
+            "license_no": "許可番号",
+            "license_date": "施行日",
+            "phone": "営業所電話番号1",
+        },
+        extra=("https://www.city.fujisawa.kanagawa.jp/documents/28905/zende-ta202609kojin.csv",),
+    ),
 }
 
 
@@ -301,7 +363,7 @@ def files(source, spec):
 def as_date(value):
     if isinstance(value, datetime):
         return value.date().isoformat()
-    text = "".join(str(value or "").split())
+    text = "".join(str(value or "").removesuffix(" 0:00:00").split())
     if not text:
         return ""
     if text.isdigit() and len(text) == 8:
@@ -358,7 +420,13 @@ def read_sheet(rows, spec):
 
 
 def records(body, url, spec):
-    if url.endswith(".xlsx"):
+    # ArcGIS の配布 URL には拡張子がないため、XLS のファイルヘッダーで判別する。
+    if body.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
+        sheet = xlrd.open_workbook(file_contents=body).sheet_by_index(0)
+        yield from read_sheet((sheet.row_values(i) for i in range(sheet.nrows)), spec)
+    elif body.startswith(b"\xff\xfe"):
+        yield from read_sheet(csv.reader(io.StringIO(body.decode("utf-16")), delimiter="\t"), spec)
+    elif url.endswith(".xlsx"):
         book = openpyxl.load_workbook(io.BytesIO(body), read_only=True, data_only=True)
         try:
             yield from read_sheet(book.active.values, spec)
