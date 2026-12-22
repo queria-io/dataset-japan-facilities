@@ -1,24 +1,16 @@
-"""Japan Food Facilities の全件 CSV を取得する。
+"""全件 CSV のうち自治体から直接取得する分を除き、同じ列で台帳を追加する。"""
 
-Japan Food Facilities は自治体・都道府県・厚生労働省が公開する食品営業許可・届出の
-オープンデータを集め、共通の列に揃えて毎週配布している。1行が許可・届出1件で、
-各行の sources / licenses 列がその行の取得元とライセンスを示す。
-
-取得元ごとの振り分け（厚生労働省 食品衛生申請等システム由来とそれ以外）は dbt 側で行う。
-
-出力: data/food/facilities-all.csv
-
-データソース: Japan Food Facilities
-https://food.japan-facilities.com/
-"""
-
+import csv
 import logging
 import shutil
 import time
 from http.client import HTTPException
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+
+from pipelines.facilities import REGISTERS, municipal_rows, today
 
 logger = logging.getLogger("pipelines")
 
@@ -52,9 +44,30 @@ def download_csv(url: str, output: Path) -> int:
     raise AssertionError("unreachable")
 
 
+def combine(original: Path, result: Path, fetched_at: str) -> None:
+    with (
+        original.open(encoding="utf-8-sig", newline="") as src,
+        result.open("w", encoding="utf-8", newline="") as dst,
+    ):
+        reader = csv.reader(src)
+        header = next(reader)
+        source = header.index("sources")
+        fields = [*header, "source_url", "fetched_at"]
+        writer = csv.writer(dst)
+        writer.writerow(fields)
+        for row in reader:
+            if row and row[source] not in REGISTERS:
+                writer.writerow([*row, CSV_URL, fetched_at])
+        csv.DictWriter(dst, fieldnames=fields).writerows(municipal_rows())
+
+
 def download_food() -> None:
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     output = OUTPUT_DIR / "facilities-all.csv"
-    size = download_csv(CSV_URL, output)
-    logger.info("facilities-all.csv: %.1f MB", size / 1e6)
-
+    with TemporaryDirectory(dir=OUTPUT_DIR) as tmp:
+        original = Path(tmp) / "original.csv"
+        download_csv(CSV_URL, original)
+        result = Path(tmp) / output.name
+        combine(original, result, today())
+        result.replace(output)
+    logger.info("facilities-all.csv: %.1f MB", output.stat().st_size / 1e6)

@@ -1,1 +1,1 @@
-{{ jff_permit(ref('stg_permit')) }}
+{{ jff_permit(ref('stg_permit'), with_origin=true) }}

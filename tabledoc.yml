@@ -2,9 +2,9 @@ $schema: https://tabledoc.queria.io/schemas/dataset/v1.json
 name: japan_facilities
 title: Japan Food Facilities
 description: |-
-  全国の食品営業許可・届出の施設一覧（飲食店・菓子製造業・食肉販売業など約 136 万件）です。Japan Food Facilities が自治体と厚生労働省のオープンデータを共通の列に統一したもので、毎週取得し直します。
+  全国の食品営業許可・届出の施設一覧（飲食店・菓子製造業・食肉販売業など約 138 万件）です。14 自治体の台帳と Japan Food Facilities の全件 CSV を毎週取得し、共通の列に統一しています。
 
-  出典：Japan Food Facilities（各自治体・厚生労働省の食品営業許可のオープンデータを加工）。取得元ごとのライセンスは各行の license_id 列にあります。Queria が加工したものです。
+  出典：各自治体の台帳、Japan Food Facilities（各自治体・厚生労働省の食品営業許可のオープンデータを加工）。取得元ごとのライセンスは各行の license_id 列にあります。Queria が加工したものです。
 image: cover.png
 topics:
   - 食品営業許可
@@ -36,6 +36,51 @@ sources:
     url: https://food.japan-facilities.com/attribution.html
   - id: IO_S010303
     url: https://i2fas.mhlw.go.jp/faspub/IO_S010303.do
+  - id: fukui
+    title: 福井県食品営業許可取得施設
+    url: https://ckan.odp.jig.jp/dataset/jp-fukui-776-odp
+  - id: fukui_other
+    title: 福井県食品営業許可取得施設（飲食店以外）
+    url: https://ckan.odp.jig.jp/dataset/jp-fukui-777-odp
+  - id: takamatsu
+    title: 高松市食品等営業許可施設一覧
+    url: https://opendata.smartcity-takamatsu.jp/ckan/dataset/licensed_food_business_facility_list
+  - id: oita
+    title: 大分市食品営業許可・届出施設一覧
+    url: https://www.city.oita.oita.jp/o095/kenko/hoken/20220908.html
+  - id: fukuyama
+    title: 福山市営業許認可等施設一覧
+    url: https://data.city.fukuyama.hiroshima.jp/dataset/licensed_food
+  - id: toyama
+    title: 富山市食品営業許可施設
+    url: https://opdt.city.toyama.lg.jp/dataset/seikatsu-eisei01
+  - id: aomori
+    title: 青森市食品営業許可施設一覧
+    url: https://www.city.aomori.aomori.jp/shisei/jouhokoukai/opendata/1006170/1006184.html
+  - id: gifu
+    title: 岐阜市食品等営業許可一覧
+    url: https://gifu-opendata.pref.gifu.lg.jp/dataset/c212016-072
+  - id: suita
+    title: 吹田市食品営業許可施設一覧
+    url: https://www.city.suita.osaka.jp/shisei/1018811/1017120/1017164/1017170.html
+  - id: hirakata
+    title: 枚方市食品等営業許可施設一覧
+    url: https://www.city.hirakata.osaka.jp/0000023479.html
+  - id: nara
+    title: 奈良市食品営業許可施設
+    url: https://www.city.nara.lg.jp/soshiki/97/10411.html
+  - id: utsunomiya
+    title: 宇都宮市食品営業許可施設一覧
+    url: https://catalog.city.utsunomiya.tochigi.jp/dataset/4b5cae93-4640-4b4e-87bb-a5e18042366c
+  - id: shizuoka
+    title: 静岡市 食品衛生関係営業許可台帳
+    url: https://data.bodik.jp/dataset/86a8d652-beb2-41b7-8da6-f9245e04217d
+  - id: mie
+    title: 三重県 食品営業許可施設
+    url: https://data.bodik.jp/dataset/796b84b4-c197-44bd-b852-664a8a423676
+  - id: sasebo
+    title: 佐世保市 ［佐世保市］食品営業許可施設一覧
+    url: https://data.bodik.jp/dataset/571df2fc-f781-4a2c-b9d7-09e1637b15fe
 contributors:
   - id: food
     title: Japan Food Facilities
