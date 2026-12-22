@@ -1,10 +1,10 @@
-{# Japan Food Facilities の全件 CSV。pipelines/food.py が data/food/facilities-all.csv に保存する。
+{# 全件 CSV と自治体台帳をまとめた CSV。pipelines/food.py が data/food/facilities-all.csv に保存する。
    値に改行と二重引用符を含む行があり、自動判定に任せると引用符なしと誤判定して読めない。
 
    列はヘッダーの名前で選ぶ。read_csv の columns に型を渡すと位置で対応づけられ、
    配布元が列の順番を変えると値が別の列に入ったまま公開される。
    列が消えれば select で止まり、列が増えても公開する列には入らない。 #}
-{% macro jff_csv() -%}
+{% macro jff_csv(with_origin=false) -%}
 (
     select
         prefecture,
@@ -23,6 +23,7 @@
         expire_date,
         sources,
         licenses
+        {% if with_origin %}, source_url, fetched_at{% endif %}
     from read_csv(
         'data/food/facilities-all.csv',
         header = true,
@@ -60,7 +61,7 @@
    - license_id は licenses 列の表記をライセンス ID に揃えたもの。
      知らない表記が来たら NULL になり、accepted_values のテストで止まる
    - 座標は日本の範囲外を NULL にする #}
-{% macro jff_permit(relation) -%}
+{% macro jff_permit(relation, with_origin=false) -%}
 select
     prefecture,
     city,
@@ -91,6 +92,7 @@ select
         when '公共データ利用規約' then 'JP-PDL-1.0'
     end as license_id,
     case when {{ jff_in_japan('lat_d', 'lon_d') }} then st_point(lon_d, lat_d) end as geometry
+    {% if with_origin %}, source_url, cast(fetched_at as date) as fetched_at{% endif %}
 from (
     select *, try_cast(lat as double) as lat_d, try_cast(lng as double) as lon_d
     from {{ relation }}

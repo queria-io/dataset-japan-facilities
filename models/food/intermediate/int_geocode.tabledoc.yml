@@ -1,0 +1,3 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+description: 座標のない施設の所在地ごとの一括変換結果です。
+hidden: true

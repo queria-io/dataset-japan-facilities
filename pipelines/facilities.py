@@ -1,0 +1,412 @@
+"""自治体の食品営業許可・届出台帳から施設に関する列だけを読み取る。"""
+
+import csv
+import io
+import json
+import re
+import subprocess
+import unicodedata
+from dataclasses import dataclass
+from datetime import date, datetime
+from urllib.parse import urljoin
+from zoneinfo import ZoneInfo
+
+import openpyxl
+
+
+@dataclass(frozen=True)
+class Register:
+    url: str
+    prefecture: str
+    license: str
+    columns: dict[str, str]
+    links: str = ""
+    skip: int = 0
+    extra: tuple[str, ...] = ()
+    merged: tuple[str, int] | None = None
+
+
+REGISTERS = {
+    "福井県食品営業許可取得施設": Register(
+        "https://data.odp.jig.jp/viewcsv/jp/fukui/776.csv",
+        "福井県",
+        "CC BY 2.1 JP",
+        {
+            "name": "屋号",
+            "address": "所在地住所",
+            "business_type": "業種",
+            "license_no": "営業許可番号",
+            "license_date": "許可日付",
+            "expire_date": "許可期限",
+            "phone": "営業所電話番号",
+            "city_raw": "市区町村名",
+            "lat": "緯度",
+            "lng": "経度",
+        },
+        extra=("777.csv",),
+    ),
+    "高松市食品等営業許可施設一覧": Register(
+        "https://opendata.takamatsu-fact.com/licensed_food_business_facility_list/data.csv",
+        "香川県",
+        "CC BY 4.0",
+        {
+            "name": "施設名称１ 施設名称２",
+            "address": "施設所在地１ 施設所在地２",
+            "business_type": "業種",
+            "license_no": "許可番号",
+            "license_date": "許可開始日",
+            "expire_date": "許可終了日",
+            "phone": "施設電話番号",
+            "name_kana": "施設名称かな",
+        },
+    ),
+    "大分市食品営業許可・届出施設一覧": Register(
+        "https://www.city.oita.oita.jp/o095/kenko/hoken/20220908.html",
+        "大分県",
+        "CC BY 2.1 JP",
+        {
+            "name": "営業所屋号",
+            "address": "営業所住所１ 営業所住所２",
+            "business_type": "業種名",
+            "license_no": "営業許可№",
+            "license_date": "許可開始日",
+            "expire_date": "許可満了日",
+            "phone": "営業所電話番号",
+            "name_kana": "営業所カナ屋号",
+        },
+        links=r'href="([^"]+all(?:kyoka|todoke)\.csv)"',
+    ),
+    "福山市営業許認可等施設一覧": Register(
+        "https://data.city.fukuyama.hiroshima.jp/dataset/61f415c5-88f7-46d0-8ada-4bb8855685a0",
+        "広島県",
+        "CC BY",
+        {
+            "name": "施設＿名称（屋号・商号）１ 施設＿名称（屋号・商号）２",
+            "address": "所在地１ 所在地２",
+            "business_type": "業種",
+            "license_date": "許可年月日",
+            "expire_date": "許可終了日",
+        },
+        links=r'href="([^"]+/download/[^"]*all\.csv)"',
+    ),
+    "富山市食品営業許可施設": Register(
+        "https://opdt.city.toyama.lg.jp/dataset/seikatsu-eisei01",
+        "富山県",
+        "CC BY 4.0",
+        {
+            "name": "施設名",
+            "address": "施設住所",
+            "business_type": "営業の種類",
+            "license_no": "許可番号",
+            "license_date": "許可年月日",
+            "expire_date": "許可満了日",
+        },
+        links=r'href="([^"]+/download/[^"]+\.xlsx)"',
+        merged=("address", 4),
+    ),
+    "青森市食品営業許可施設一覧": Register(
+        "https://www.city.aomori.aomori.jp/shisei/jouhokoukai/opendata/1006170/1006184.html",
+        "青森県",
+        "CC BY 4.0",
+        {
+            "name": "施設の名称、屋号",
+            "address": "施設の所在地 所在地２",
+            "business_type": "営業許可業種",
+            "license_no": "許可番号",
+            "license_date": "許可年月日",
+            "expire_date": "許可満了日",
+            "phone": "施設の電話番号",
+        },
+        links=r'href="([^"]+\.csv)"[^>]*>食品営業許可施設一覧（[^<]*全件',
+    ),
+    "岐阜市食品等営業許可一覧": Register(
+        "https://gifu-opendata.pref.gifu.lg.jp/dataset/c212016-072",
+        "岐阜県",
+        "CC BY 2.0",
+        {
+            "name": "営業所名称",
+            "address": "営業所在地",
+            "business_type": "営業種別",
+            "license_no": "許可番号",
+            "license_date": "許可開始日",
+            "expire_date": "許可満了日",
+            "phone": "営業所電話番号",
+        },
+        links=r'href="([^"]+/download/[^"]*kyoka[^"]+\.csv)"',
+    ),
+    "吹田市食品営業許可施設一覧": Register(
+        "https://www.city.suita.osaka.jp/shisei/1018811/1017120/1017164/1017170.html",
+        "大阪府",
+        "CC BY 4.0",
+        {
+            "name": "屋号",
+            "address": "施設住所",
+            "business_type": "業種",
+            "license_date": "許可年月日",
+            "expire_date": "許可満了日",
+        },
+        links=r'href="([^"]+\.xlsx)"[^>]*>食品営業許可施設一覧',
+        skip=1,
+        merged=("name", 2),
+    ),
+    "枚方市食品等営業許可施設一覧": Register(
+        "https://www.city.hirakata.osaka.jp/0000023479.html",
+        "大阪府",
+        "CC BY 2.1 JP",
+        {
+            "name": "営業所名称",
+            "address": "営業所所在地① 営業所所在地②",
+            "business_type": "営業の種類",
+            "license_no": "許可番号",
+            "license_date": "許可年月日",
+            "expire_date": "許可満了年月日",
+            "phone": "施設電話番号",
+        },
+        links=r'href="([^"]+272108_food_business_(?:all|new)_\d{6}(?:_end)?\.csv)"',
+    ),
+    "奈良市食品営業許可施設": Register(
+        "https://www.city.nara.lg.jp/soshiki/97/10411.html",
+        "奈良県",
+        "CC BY 2.1 JP",
+        {
+            "name": "営業所名称",
+            "address": "営業所住所",
+            "business_type": "業種",
+            "license_no": "許可番号",
+            "license_date": "許可年月日",
+            "expire_date": "許可有効期限",
+        },
+        links=r'href="(/uploaded/attachment/\d+\.csv)"',
+    ),
+    "宇都宮市食品営業許可施設一覧": Register(
+        "https://catalog.city.utsunomiya.tochigi.jp/dataset/4b5cae93-4640-4b4e-87bb-a5e18042366c",
+        "栃木県",
+        "CC BY",
+        {
+            "name": "営業所名称",
+            "address": "営業所",
+            "business_type": "業種名",
+            "license_date": "許可年月日3",
+            "expire_date": "満了年月日3",
+            "phone": "営業所電話番号",
+        },
+        links=r'href="([^"]+/download/092011_seikatsueisei_shokuhin_shokuhin\.csv)"',
+    ),
+    "静岡市 食品衛生関係営業許可台帳": Register(
+        "https://data.bodik.jp/api/3/action/package_show?id=86a8d652-beb2-41b7-8da6-f9245e04217d",
+        "静岡県",
+        "CC BY",
+        {
+            "name": "施設_名称",
+            "address": "施設_所在地 施設_建物名",
+            "business_type": "業種",
+            "license_no": "許可番号",
+            "license_date": "許可年月日",
+            "expire_date": "終了年月日",
+            "phone": "施設_電話番号",
+        },
+    ),
+    "三重県 食品営業許可施設": Register(
+        "https://data.bodik.jp/api/3/action/package_show?id=796b84b4-c197-44bd-b852-664a8a423676",
+        "三重県",
+        "CC BY 4.0",
+        {
+            "name": "営業所屋号",
+            "address": "営業所住所",
+            "business_type": "業種",
+            "license_no": "許可番号",
+            "license_date": "初許可日",
+            "phone": "営業所電話番号",
+        },
+    ),
+    "佐世保市 ［佐世保市］食品営業許可施設一覧": Register(
+        "https://data.bodik.jp/api/3/action/package_show?id=571df2fc-f781-4a2c-b9d7-09e1637b15fe",
+        "長崎県",
+        "CC BY 4.0",
+        {
+            "name": "営業所名称",
+            "address": "営業所所在地 営業所方書",
+            "business_type": "営業の種類",
+            "license_no": "許可番号",
+            "license_date": "許可開始日",
+            "expire_date": "許可満了日",
+            "phone": "営業所電話番号",
+        },
+    ),
+}
+
+
+def fetch(url):
+    return subprocess.check_output(
+        [
+            "curl",
+            "--proto",
+            "=https",
+            "-fsSL",
+            "--retry",
+            "2",
+            "--max-time",
+            "120",
+            "--",
+            url,
+        ]
+    )
+
+
+def sasebo_files(resources):
+    # 年度ごとの改正前・改正後の全件と、その翌月以降の月次だけを取り込む。
+    snapshots = {}
+    monthly = {}
+    for item in resources:
+        title = unicodedata.normalize("NFKC", item["name"])
+        match = re.search(r"令和(\d+)年(\d+)月", title)
+        if not match:
+            continue
+        period = tuple(map(int, match.groups()))
+        if "末時点" in title:
+            for kind in ("改正前", "改正後"):
+                if kind in title:
+                    snapshots.setdefault(period, {})[kind] = item["url"]
+        elif "月分)" in title:
+            monthly[period] = item["url"]
+    latest = max(snapshots)
+    pair = snapshots[latest]
+    return [pair["改正前"], pair["改正後"], *(monthly[m] for m in sorted(monthly) if m > latest)]
+
+
+def files(source, spec):
+    if spec.links:
+        links = re.findall(spec.links, fetch(spec.url).decode())
+        urls = list(dict.fromkeys(urljoin(spec.url, link) for link in links))
+        if source.startswith("岐阜市"):
+            # 各年の全件が併載されている。
+            return [
+                max(urls, key=lambda u: tuple(map(int, re.search(r"kyokar(\d+)\.(\d+)\.(\d+)", u).groups())))
+            ]
+        if source.startswith("枚方市"):
+            full = max(u for u in urls if "_all_" in u)
+            cutoff = re.search(r"all_(\d{6})", full)[1]
+            return [full, *(u for u in urls if "_new_" in u and re.search(r"new_(\d{6})", u)[1] > cutoff)]
+        if source.startswith("大分市") and len(urls) != 2:
+            raise ValueError("大分市の許可・届出の全件ファイルを確認してください")
+        return urls
+    if "package_show" in spec.url:
+        resources = json.loads(fetch(spec.url))["result"]["resources"]
+        if source.startswith("佐世保市"):
+            return sasebo_files(resources)
+        return [item["url"] for item in resources]
+    return [spec.url, *(urljoin(spec.url, link) for link in spec.extra)]
+
+
+def as_date(value):
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    text = "".join(str(value or "").split())
+    if not text:
+        return ""
+    if text.isdigit() and len(text) == 8:
+        return date.fromisoformat(text).isoformat()
+    match = re.fullmatch(r"([RHS]?)(\d+)[./-](\d+)[./-](\d+)", text)
+    if not match:
+        raise ValueError(f"未知の日付形式: {text}")
+    era, year, month, day = match.groups()
+    year = int(year) + {"R": 2018, "H": 1988, "S": 1925, "": 0}[era]
+    return date(year, int(month), int(day)).isoformat()
+
+
+def read_sheet(rows, spec):
+    for _ in range(spec.skip):
+        next(rows)
+    header = list(next(rows))
+    columns = spec.columns
+    if columns["name"] == "営業所屋号" and "届出管理№" in header:
+        columns = {k: v for k, v in columns.items() if k not in ("license_no", "expire_date")}
+        columns["license_date"] = "届出日"
+    if columns["address"] == "営業所所在地 営業所方書" and "施設_名称" in header:
+        columns = {
+            "name": "施設_名称",
+            "address": "施設_所在地 施設_マンション名等",
+            "business_type": "業種",
+            "phone": "施設_電話番号(固定)",
+            "license_no": "許可番号",
+            "license_date": "開始年月日",
+            "expire_date": "終了年月日",
+        }
+    # 富山市の施設住所は4列、吹田市の屋号は2列にまたがる結合見出し。
+    if spec.merged:
+        dest, width = spec.merged
+        field = columns[dest]
+        start = header.index(field)
+        if header[start + 1 : start + width] != [None] * (width - 1):
+            raise ValueError(f"{field}の結合見出しが変わりました")
+        header[start + 1 : start + width] = [field + str(i) for i in range(2, width + 1)]
+        columns = {**columns, dest: " ".join(header[start : start + width])}
+    indexes = {k: [header.index(f) for f in fields.split()] for k, fields in columns.items()}
+    for values in rows:
+        if not values:
+            continue
+        row = {}
+        for field, positions in indexes.items():
+            if field in ("license_date", "expire_date"):
+                row[field] = as_date(values[positions[0]])
+            else:
+                parts = [str(values[i] or "").strip() for i in positions]
+                sep = " " if field == "address" and spec.merged != ("address", 4) else ""
+                row[field] = sep.join(filter(None, parts))
+        if any(row.values()):
+            yield row
+
+
+def records(body, url, spec):
+    if url.endswith(".xlsx"):
+        book = openpyxl.load_workbook(io.BytesIO(body), read_only=True, data_only=True)
+        try:
+            yield from read_sheet(book.active.values, spec)
+        finally:
+            book.close()
+    else:
+        try:
+            text = body.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = body.decode("cp932")
+        yield from read_sheet(csv.reader(io.StringIO(text)), spec)
+
+
+def municipality(source, prefecture, row):
+    if not source.startswith(prefecture):
+        return source[: source.index("市") + 1]
+    if row.get("city_raw"):
+        return row["city_raw"]
+    address = row["address"].removeprefix(prefecture)
+    match = re.match(r"(?:[^市町村]+郡)?(四日市市|[^市町村郡]+[市町村])", address)
+    return match[1] if match else "不明"
+
+
+def today():
+    return datetime.now(ZoneInfo("Asia/Tokyo")).date().isoformat()
+
+
+def municipal_rows():
+    for source, spec in REGISTERS.items():
+        urls = files(source, spec)
+        if not urls:
+            raise ValueError(f"{source}のファイルがありません")
+        for url in urls:
+            body = fetch(url)
+            fetched_at = today()
+            count = 0
+            for row in records(body, url, spec):
+                city = municipality(source, spec.prefecture, row)
+                yield {
+                    **row,
+                    "sources": source,
+                    "licenses": spec.license,
+                    "source_url": url,
+                    "fetched_at": fetched_at,
+                    "prefecture": spec.prefecture,
+                    "city": city,
+                    "city_raw": row.get("city_raw") or city,
+                }
+                count += 1
+            if not count:
+                raise ValueError(f"{url} が空です")

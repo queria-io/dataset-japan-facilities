@@ -21,5 +21,7 @@ jobs:
     uses: queria-io/dataset-shared/.github/workflows/sync.yml@main
     with:
       dataset_name: japan_facilities
+      timeout_minutes: 300
     secrets:
+      QUERIA_API_KEY: ${{ secrets.QUERIA_API_KEY }}
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
