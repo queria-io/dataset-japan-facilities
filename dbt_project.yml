@@ -28,6 +28,11 @@ models:
     food:
       raw:
         +materialized: table
+      stg:
+        stg_permit:
+          +materialized: table
+      intermediate:
+        +materialized: table
       # mart も実体化する。view だと st_point が読むたびに評価され、spatial 拡張を
       # 読み込んでいないブラウザの DuckDB からは統計も SQL も通らない
       mart:

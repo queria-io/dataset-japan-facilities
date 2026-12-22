@@ -1,0 +1,31 @@
+name: Build
+
+# 公開せずに取得と dbt build だけを回す。全件データの形が変わったときに Sync より先に気づくため
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v5
+      # 共通のスクリプト (dataset-shared) を main で取得する
+      - run: git clone --depth=1 https://github.com/queria-io/dataset-shared.git shared
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync
+      - run: uv run python -c "import duckdb; duckdb.install_extension('spatial')"
+      - run: uv run python -m unittest discover -s tests
+      - run: uv run python -c "import main; main.download_food()"
+      # int_geocode（Python モデル）が pipelines を読むので、リポジトリの直下を import の対象にする
+      - run: uv run dbt build --profiles-dir ci
+        env:
+          PYTHONPATH: .
+          QUERIA_API_KEY: ${{ secrets.QUERIA_API_KEY }}
+      - name: Count coordinates by source and level
+        run: uv run python ci/coordinates.py

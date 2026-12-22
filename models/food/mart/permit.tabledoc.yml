@@ -52,12 +52,12 @@ columns:
     description: 施設の所在地。台帳で非公開の行などは NULL
   - name: lat
     title: 緯度
-    description: 元データか住所から付与した座標。精度は geocoding_level
+    description: 元の座標を優先し、欠損時は施設所在地から Queria の geocoder で補完。精度は geocoding_level
   - name: lon
     title: 経度
   - name: geocoding_level
     title: ジオコーディングの精度
-    description: 3 は町字の代表点、8 は番地以下。NULL は元データの座標
+    description: 3 は町字、8 は街区・住居番号・地番（親番を含む）の代表点。NULL は元の精度が不明か座標なし
   - name: phone
     title: 電話番号
   - name: license_no
