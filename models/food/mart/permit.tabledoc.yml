@@ -3,7 +3,7 @@ title: 食品営業許可・届出（自治体公開分）
 description: |-
   自治体・都道府県が公開した食品営業許可・届出の施設一覧です。1 行が許可・届出 1 件です。
 
-  - 取得元ごとに収録範囲とライセンス（`license_id`）が違います。14 取得元は自治体から直接取得し、その他は Japan Food Facilities の全件 CSV から取得します
+  - 取得元ごとに収録範囲とライセンス（`license_id`）が違います。18 自治体から台帳を直接取得し、その他は Japan Food Facilities の全件 CSV から取得します
   - 千葉県など 7 県は行が無く、`permit_i2fas` にだけあります。全国を見るときは 2 つのテーブルを `UNION ALL` してください
   - 廃業した施設や許可期限の切れた施設も残っています
 topics:
@@ -28,6 +28,10 @@ sources:
   - shizuoka
   - mie
   - sasebo
+  - oita_pref
+  - saitama
+  - koshigaya
+  - fujisawa
 columns:
   - name: prefecture
     title: 都道府県
@@ -65,7 +69,7 @@ columns:
     description: 空の行がある。取得元によっては全行が空
   - name: license_date
     title: 許可日
-    description: 許可年月日。記載がない台帳では許可開始日、三重県では初許可日、大分市の届出では届出日
+    description: 許可年月日。記載がない台帳では許可開始日、三重県では初許可日、藤沢市では施行日、大分市の届出では届出日
   - name: expire_date
     title: 有効期限
     description: 許可の有効期限。過ぎていても行は残っている
@@ -86,3 +90,6 @@ columns:
   - name: fetched_at
     title: 取得日
     description: Queria がファイルを取得した日（日本時間）
+  - name: permit_type
+    title: 許可・届出の区分
+    description: 大分県と藤沢市は許可。埼玉県と越谷市は終了年月日があれば許可、空欄なら届出と推定。その他の取得元は NULL

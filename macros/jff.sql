@@ -92,7 +92,15 @@ select
         when '公共データ利用規約' then 'JP-PDL-1.0'
     end as license_id,
     case when {{ jff_in_japan('lat_d', 'lon_d') }} then st_point(lon_d, lat_d) end as geometry
-    {% if with_origin %}, source_url, cast(fetched_at as date) as fetched_at{% endif %}
+    {% if with_origin %}
+    , source_url, cast(fetched_at as date) as fetched_at,
+    case
+        when sources in ('大分県食品営業許可施設一覧', '藤沢市食品営業許可施設一覧') then '許可'
+        -- 許可番号欄に値のある届出もあるため、終了年月日の有無から推定する。
+        when sources in ('埼玉県食品営業許可・届出施設一覧', '越谷市食品営業許可・届出施設一覧')
+            then case when expire_date is null then '届出' else '許可' end
+    end as permit_type
+    {% endif %}
 from (
     select *, try_cast(lat as double) as lat_d, try_cast(lng as double) as lon_d
     from {{ relation }}

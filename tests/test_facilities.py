@@ -8,9 +8,9 @@ from pipelines import facilities, food
 
 
 class FacilityTest(unittest.TestCase):
-    def test_replace_all_fourteen_sources(self):
+    def test_replace_all_direct_sources(self):
         sources = list(facilities.REGISTERS)
-        self.assertEqual(len(sources), 14)
+        self.assertEqual(len(sources), 18)
         header = [
             "sources",
             "licenses",
@@ -150,6 +150,52 @@ class FacilityTest(unittest.TestCase):
         ]
         (row,) = facilities.read_sheet(iter(sheet), spec)
         self.assertEqual(row["address"], "○○市中央一丁目別館")
+
+    def test_oita_prefecture_coordinates(self):
+        spec = facilities.REGISTERS["大分県食品営業許可施設一覧"]
+        body = (
+            "施設名称,施設名称_カナ,所在地_連結表記,施設所在地_市区町村,営業の種類,許可番号,"
+            "許可年月日,許可開始日,許可満了日,施設電話番号,経度,緯度\n"
+            "北店,,○○市中央,○○市,飲食店営業,001,,2024/6/1,,,131.5,33.2\n"
+        ).encode("utf-8-sig")
+        (row,) = facilities.records(body, spec.url, spec)
+        self.assertEqual((row["license_date"], row["lat"], row["lng"]), ("2024-06-01", "33.2", "131.5"))
+
+    def test_koshigaya_facility_only(self):
+        spec = facilities.REGISTERS["越谷市食品営業許可・届出施設一覧"]
+        sheet = [
+            ["申請者名", "申請者住所", "申請者電話番号", "業種", "屋号", "営業所所在地", "営業所電話番号",
+             "許可番号", "許可年月日", "終了年月日"],
+            ["営業者甲", "営業者宅", "111", "給食施設", "食堂", "○○市中央", "222", "001", "R3.6.1", ""],
+        ]
+        (row,) = facilities.read_sheet(iter(sheet), spec)
+        self.assertEqual((row["name"], row["address"], row["phone"]), ("食堂", "○○市中央", "222"))
+        self.assertFalse({"営業者甲", "営業者宅", "111"} & set(row.values()))
+
+    def test_fujisawa_utf16_tsv(self):
+        spec = facilities.REGISTERS["藤沢市食品営業許可施設一覧"]
+        body = (
+            "施行日\t営業所所在地2\t営業所名1\t営業所所在地1\t申請者名\t業種\t許可番号\t営業所電話番号1\n"
+            "2026/09/01 0:00:00\t別館\t南店\t○○市中央\t営業者甲\t飲食店営業\t001\t\n"
+        ).encode("utf-16")
+        (row,) = facilities.records(body, spec.url, spec)
+        self.assertEqual((row["name"], row["address"], row["license_date"]), ("南店", "○○市中央 別館", "2026-09-01"))
+        self.assertNotIn("営業者甲", row.values())
+
+    def test_saitama_xls_without_extension(self):
+        spec = facilities.REGISTERS["埼玉県食品営業許可・届出施設一覧"]
+        with patch.object(facilities.xlrd, "open_workbook") as book:
+            sheet = book.return_value.sheet_by_index.return_value
+            sheet.nrows = 3
+            sheet.row_values.side_effect = [
+                ["業種", "申請者_氏名", "許可番号", "施設_名称", "施設_電話番号", "開始年月日", "施設_所在地", "終了年月日"],
+                ["飲食店営業", "営業者甲", "001", "本店", "", "R3.6.1", "", "R8.3.31"],
+                ["米穀類販売業", "営業者乙", "002", "支店", "", "", "○○市中央", ""],
+            ]
+            a, b = facilities.records(bytes.fromhex("d0cf11e0a1b11ae1"), spec.url, spec)
+        self.assertEqual((a["name"], a["address"], a["expire_date"]), ("本店", "", "2026-03-31"))
+        self.assertEqual((b["license_no"], b["expire_date"]), ("002", ""))
+        self.assertNotIn("営業者甲", a.values())
 
     def test_missing_heading(self):
         with self.assertRaises(ValueError):

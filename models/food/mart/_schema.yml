@@ -7,6 +7,11 @@ models:
   - name: source
     data_tests:
     - not_null
+  - name: permit_type
+    data_tests:
+    - accepted_values:
+        arguments:
+          values: [許可, 届出]
   - name: license_id
     data_tests:
     - not_null
