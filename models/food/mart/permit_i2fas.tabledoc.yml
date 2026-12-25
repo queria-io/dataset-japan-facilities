@@ -1,5 +1,7 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: 食品営業許可・届出（食品衛生申請等システム）
+title:
+  ja: 食品営業許可・届出（食品衛生申請等システム）
+  en: Food business permits and notifications (Food Sanitation Application System)
 description: |-
   厚生労働省 食品衛生申請等システムのオープンデータに由来する食品営業許可・届出です。1 行が許可・届出 1 件です。
 
