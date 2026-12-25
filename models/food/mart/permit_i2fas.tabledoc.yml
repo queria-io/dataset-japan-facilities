@@ -17,51 +17,111 @@ sources:
   - IO_S010303
 columns:
   - name: prefecture
-    title: 都道府県
-    description: 施設の所在地の都道府県。特定できなかった行は「不明」
+    title:
+      ja: 都道府県
+      en: Prefecture
+    description:
+      ja: 施設の所在地の都道府県。特定できなかった行は「不明」
+      en: Prefecture where the facility is located. "不明" (unknown) for rows where it could not be identified
   - name: city
-    title: 市区町村
-    description: 正規化した市区町村名。政令指定都市の区は市にまとめている
+    title:
+      ja: 市区町村
+      en: Municipality
+    description:
+      ja: 正規化した市区町村名。政令指定都市の区は市にまとめている
+      en: Normalized municipality name. Wards of ordinance-designated cities are grouped into the city
   - name: city_raw
-    title: 市区町村（元の表記）
+    title:
+      ja: 市区町村（元の表記）
+      en: Municipality (original notation)
   - name: name
-    title: 施設名
+    title:
+      ja: 施設名
+      en: Facility name
   - name: name_kana
-    title: 施設名カナ
+    title:
+      ja: 施設名カナ
+      en: Facility name (kana)
   - name: business_type
-    title: 業種
-    description: 飲食店営業・菓子製造業など。「① 」のような番号を外している
+    title:
+      ja: 業種
+      en: Industry
+    description:
+      ja: 飲食店営業・菓子製造業など。「① 」のような番号を外している
+      en: Restaurant business, confectionery manufacturing business, and so on. Numbering such as "① " has been removed
   - name: business_type_raw
-    title: 業種（元の表記）
+    title:
+      ja: 業種（元の表記）
+      en: Business type (original notation)
   - name: address
-    title: 所在地
+    title:
+      ja: 所在地
+      en: Location
   - name: lat
-    title: 緯度
-    description: 元データか住所から付与した座標。精度は geocoding_level
+    title:
+      ja: 緯度
+      en: Latitude
+    description:
+      ja: 元データか住所から付与した座標。精度は geocoding_level
+      en: Coordinates from the original data or assigned from the address. Precision is given by geocoding_level
   - name: lon
-    title: 経度
+    title:
+      ja: 経度
+      en: Longitude
   - name: geocoding_level
-    title: ジオコーディングの精度
-    description: 3 は町字の代表点、8 は番地以下。NULL は元データの座標
+    title:
+      ja: ジオコーディングの精度
+      en: Geocoding accuracy
+    description:
+      ja: 3 は町字の代表点、8 は番地以下。NULL は元データの座標
+      en: 3 is the representative point of a town or aza (machiaza), 8 is lot number level or finer. NULL means coordinates from the original data
   - name: phone
-    title: 電話番号
+    title:
+      ja: 電話番号
+      en: Phone number
   - name: license_no
-    title: 許可番号
-    description: 空の行がある。取得元によっては全行が空
+    title:
+      ja: 許可番号
+      en: Permit number
+    description:
+      ja: 空の行がある。取得元によっては全行が空
+      en: Some rows are empty. Depending on the source, all rows are empty
   - name: license_date
-    title: 許可日
-    description: 空の行が多い
+    title:
+      ja: 許可日
+      en: Permit date
+    description:
+      ja: 空の行が多い
+      en: Many rows are empty
   - name: expire_date
-    title: 有効期限
-    description: 許可の有効期限。過ぎていても行は残っている
+    title:
+      ja: 有効期限
+      en: Expiration date
+    description:
+      ja: 許可の有効期限。過ぎていても行は残っている
+      en: Expiration date of the permit. Rows remain even after it has passed
   - name: source
-    title: 取得元
-    description: Japan Food Facilities がこの行を取得した公開元のデータセット名
+    title:
+      ja: 取得元
+      en: Data source
+    description:
+      ja: Japan Food Facilities がこの行を取得した公開元のデータセット名
+      en: Name of the publisher's dataset from which Japan Food Facilities obtained this row
   - name: license
-    title: ライセンス（元の表記）
+    title:
+      ja: ライセンス（元の表記）
+      en: License (original notation)
   - name: license_id
-    title: ライセンス
-    description: license をライセンス ID に統一したもの。CC-BY は版の表記なし
+    title:
+      ja: ライセンス
+      en: License
+    description:
+      ja: license をライセンス ID に統一したもの。CC-BY は版の表記なし
+      en: license unified into a license ID. CC-BY has no version indicated
   - name: geometry
-    title: ジオメトリ
-    description: lat / lon から作った POINT。座標が無い行は NULL
+    title:
+      ja: ジオメトリ
+      en: Geometry
+    description:
+      ja: lat / lon から作った POINT。座標が無い行は NULL
+      en: POINT created from lat / lon. NULL for rows without coordinates
