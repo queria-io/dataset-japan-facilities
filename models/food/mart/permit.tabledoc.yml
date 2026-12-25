@@ -34,62 +34,138 @@ sources:
   - fujisawa
 columns:
   - name: prefecture
-    title: 都道府県
-    description: 施設の所在地の都道府県。特定できなかった行は「不明」
+    title:
+      ja: 都道府県
+      en: Prefecture
+    description:
+      ja: 施設の所在地の都道府県。特定できなかった行は「不明」
+      en: Prefecture where the facility is located. "不明" (unknown) for rows where it could not be identified
   - name: city
-    title: 市区町村
-    description: 正規化した市区町村名。政令指定都市の区は市にまとめている
+    title:
+      ja: 市区町村
+      en: Municipality
+    description:
+      ja: 正規化した市区町村名。政令指定都市の区は市にまとめている
+      en: Normalized municipality name. Wards of ordinance-designated cities are grouped into the city
   - name: city_raw
-    title: 市区町村（元の表記）
+    title:
+      ja: 市区町村（元の表記）
+      en: Municipality (original notation)
   - name: name
-    title: 施設名
-    description: 直接取得分は台帳の施設名・屋号。記載がなければ NULL
+    title:
+      ja: 施設名
+      en: Facility name
+    description:
+      ja: 直接取得分は台帳の施設名・屋号。記載がなければ NULL
+      en: For directly fetched rows, the facility name or trade name in the register. NULL if not stated
   - name: name_kana
-    title: 施設名カナ
+    title:
+      ja: 施設名カナ
+      en: Facility name (kana)
   - name: business_type
-    title: 業種
-    description: 飲食店営業・菓子製造業など。「① 」のような番号を外している
+    title:
+      ja: 業種
+      en: Industry
+    description:
+      ja: 飲食店営業・菓子製造業など。「① 」のような番号を外している
+      en: Restaurant business, confectionery manufacturing business, and so on. Numbering such as "① " has been removed
   - name: business_type_raw
-    title: 業種（元の表記）
+    title:
+      ja: 業種（元の表記）
+      en: Business type (original notation)
   - name: address
-    title: 所在地
-    description: 施設の所在地。台帳で非公開の行などは NULL
+    title:
+      ja: 所在地
+      en: Location
+    description:
+      ja: 施設の所在地。台帳で非公開の行などは NULL
+      en: Address of the facility. NULL for rows that are undisclosed in the register, among others
   - name: lat
-    title: 緯度
-    description: 元の座標を優先し、欠損時は施設所在地から Queria の geocoder で補完。精度は geocoding_level
+    title:
+      ja: 緯度
+      en: Latitude
+    description:
+      ja: 元の座標を優先し、欠損時は施設所在地から Queria の geocoder で補完。精度は geocoding_level
+      en: Original coordinates take priority; when missing, filled in from the facility address by the Queria geocoder. Precision is given by geocoding_level
   - name: lon
-    title: 経度
+    title:
+      ja: 経度
+      en: Longitude
   - name: geocoding_level
-    title: ジオコーディングの精度
-    description: 3 は町字、8 は街区・住居番号・地番（親番を含む）の代表点。NULL は元の精度が不明か座標なし
+    title:
+      ja: ジオコーディングの精度
+      en: Geocoding accuracy
+    description:
+      ja: 3 は町字、8 は街区・住居番号・地番（親番を含む）の代表点。NULL は元の精度が不明か座標なし
+      en: 3 is the representative point of a town or aza (machiaza), 8 is that of a block, residence number, or lot number (including parent numbers). NULL means the original precision is unknown or there are no coordinates
   - name: phone
-    title: 電話番号
+    title:
+      ja: 電話番号
+      en: Phone number
   - name: license_no
-    title: 許可番号
-    description: 空の行がある。取得元によっては全行が空
+    title:
+      ja: 許可番号
+      en: Permit number
+    description:
+      ja: 空の行がある。取得元によっては全行が空
+      en: Some rows are empty. Depending on the source, all rows are empty
   - name: license_date
-    title: 許可日
-    description: 許可年月日。記載がない台帳では許可開始日、三重県では初許可日、藤沢市では施行日、大分市の届出では届出日
+    title:
+      ja: 許可日
+      en: Permit date
+    description:
+      ja: 許可年月日。記載がない台帳では許可開始日、三重県では初許可日、藤沢市では施行日、大分市の届出では届出日
+      en: Date of the permit. For registers that do not state it, the permit start date; for 三重県, the first permit date; for 藤沢市, the effective date; for notifications of 大分市, the notification date
   - name: expire_date
-    title: 有効期限
-    description: 許可の有効期限。過ぎていても行は残っている
+    title:
+      ja: 有効期限
+      en: Expiration date
+    description:
+      ja: 許可の有効期限。過ぎていても行は残っている
+      en: Expiration date of the permit. Rows remain even after it has passed
   - name: source
-    title: 取得元
-    description: 公開元のデータセット名
+    title:
+      ja: 取得元
+      en: Data source
+    description:
+      ja: 公開元のデータセット名
+      en: Name of the publisher's dataset
   - name: license
-    title: ライセンス表記
+    title:
+      ja: ライセンス表記
+      en: License notice
   - name: license_id
-    title: ライセンス
-    description: license をライセンス ID に統一したもの。CC-BY は版の表記なし
+    title:
+      ja: ライセンス
+      en: License
+    description:
+      ja: license をライセンス ID に統一したもの。CC-BY は版の表記なし
+      en: license unified into a license ID. CC-BY has no version indicated
   - name: geometry
-    title: ジオメトリ
-    description: lat / lon から作った POINT。座標が無い行は NULL
+    title:
+      ja: ジオメトリ
+      en: Geometry
+    description:
+      ja: lat / lon から作った POINT。座標が無い行は NULL
+      en: POINT created from lat / lon. NULL for rows without coordinates
   - name: source_url
-    title: 出典の URL
-    description: 自治体の配布ファイルまたは Japan Food Facilities の全件 CSV の URL
+    title:
+      ja: 出典の URL
+      en: Source URL
+    description:
+      ja: 自治体の配布ファイルまたは Japan Food Facilities の全件 CSV の URL
+      en: URL of the file distributed by the local government or of the full CSV of Japan Food Facilities
   - name: fetched_at
-    title: 取得日
-    description: Queria がファイルを取得した日（日本時間）
+    title:
+      ja: 取得日
+      en: Retrieval date
+    description:
+      ja: Queria がファイルを取得した日（日本時間）
+      en: Date on which Queria fetched the file (Japan time)
   - name: permit_type
-    title: 許可・届出の区分
-    description: 大分県と藤沢市は許可。埼玉県と越谷市は終了年月日があれば許可、空欄なら届出と推定。その他の取得元は NULL
+    title:
+      ja: 許可・届出の区分
+      en: Permit or notification category
+    description:
+      ja: 大分県と藤沢市は許可。埼玉県と越谷市は終了年月日があれば許可、空欄なら届出と推定。その他の取得元は NULL
+      en: '"許可" (permit) for 大分県 and 藤沢市. For 埼玉県 and 越谷市, inferred as "許可" (permit) if there is an end date and "届出" (notification) if it is blank. NULL for other sources'
