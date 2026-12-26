@@ -10,7 +10,7 @@ from pipelines import facilities, food
 class FacilityTest(unittest.TestCase):
     def test_replace_all_direct_sources(self):
         sources = list(facilities.REGISTERS)
-        self.assertEqual(len(sources), 18)
+        self.assertEqual(len(sources), 27)
         header = [
             "sources",
             "licenses",
@@ -58,6 +58,82 @@ class FacilityTest(unittest.TestCase):
             for r in rows:
                 self.assertEqual((r["name"], r["address"], r["fetched_at"]), ("施設", "○○市", "2026-12-22"))
                 self.assertNotEqual(r["source_url"], food.CSV_URL)
+
+    def test_full_list_links(self):
+        cases = {
+            "岐阜県食品営業許可施設情報": (
+                '<a href="/resource/download/202603syokuhin.csv">月別</a>'
+                '<a href="/resource/download/20260331syokuhin.csv">年度末</a>',
+                "/download/20260331syokuhin.csv",
+            ),
+            "川崎市食品営業許可施設情報": (
+                '<a href="new.csv">食品営業許可新規施設一覧（11月）</a>'
+                '<a href="all.csv"><img alt="">食品営業許可施設一覧（11月末）</a>',
+                "/all.csv",
+            ),
+        }
+        for source, (html, path) in cases.items():
+            with self.subTest(source=source), patch.object(facilities, "fetch", return_value=html.encode()):
+                (url,) = facilities.files(source, facilities.REGISTERS[source])
+                self.assertTrue(url.endswith(path))
+
+    def test_reject_multiple_snapshots(self):
+        source = "長崎県 食品営業許可一覧"
+        spec = facilities.REGISTERS[source]
+        with (
+            patch.dict(facilities.REGISTERS, {source: spec}, clear=True),
+            patch.object(facilities, "files", return_value=["old.xlsx", "new.xlsx"]),
+            self.assertRaises(ValueError),
+        ):
+            list(facilities.municipal_rows())
+
+    def test_fukui_all_categories(self):
+        spec = facilities.REGISTERS["福井県食品営業許可取得施設"]
+        body = (
+            "営業種別・業種,施設名,施設住所,施設・電話番号,許可番号,許可日,有効期限日,営業者氏名\n"
+            "菓子製造業,北店,○○市中央,222,001,R7.1.2,R13.3.31,営業者甲\n"
+        ).encode("cp932")
+        (row,) = facilities.records(body, spec.url, spec)
+        self.assertEqual((row["name"], row["license_date"], row["expire_date"]), ("北店", "2025-01-02", "2031-03-31"))
+        self.assertNotIn("営業者甲", row.values())
+
+    def test_akita_excel_dates(self):
+        spec = facilities.REGISTERS["秋田市食品営業許可施設一覧"]
+        sheet = [
+            ["営業所名", "営業所住所", "営業所電話番号", "申請者名", "指令番号", "業種名", "許可年月日", "許可期間（満了）"],
+            ["北店", "○○市中央", "222", "営業者甲", "001", "飲食店営業", 45958, 45959],
+        ]
+        (row,) = facilities.read_sheet(iter(sheet), spec)
+        self.assertEqual((row["license_date"], row["expire_date"]), ("2025-10-28", "2025-10-29"))
+        self.assertNotIn("営業者甲", row.values())
+
+    def test_kanagawa_dates_and_facility_phone(self):
+        self.assertEqual(facilities.as_date("令和8年11月1日"), "2026-11-01")
+        source = next(s for s in facilities.REGISTERS if s.startswith("横須賀市"))
+        sheet = [
+            ["営業所名称", "営業所所在地", "業種", "許可番号", "初施行日", "営業所電話番号", "営業者電話番号"],
+            ["北店", "○○市中央", "飲食店営業", "001", "2026/11/1 0:00", "222", "111"],
+        ]
+        (row,) = facilities.read_sheet(iter(sheet), facilities.REGISTERS[source])
+        self.assertEqual((row["phone"], row["license_date"]), ("222", "2026-11-01"))
+        self.assertNotIn("111", row.values())
+
+    def test_toyama_unquoted_commas(self):
+        spec = facilities.REGISTERS["富山県食品営業許可施設一覧"]
+        header = (
+            "法人区分,施設屋号,施設郵便番号,施設都道府県,施設市町村,施設住所１,施設住所２,"
+            "施設電話番号,許可番号,枝番,業種名,細分類名,新規許可日,許可開始日,許可終了日,廃止日,抹消日\n"
+        )
+        tail = ",,222,001,1,飲食店営業,,,20261101,20310331,,\n"
+        body = header + "1,北,店,000-0000,富山県,○○市,中央" + tail + "1,南店,000-0000,富山県,○○市,中央,別館" + tail
+        a, b = facilities.records(body.encode(), spec.url, spec)
+        self.assertEqual((a["name"], b["address"], b["license_no"]), ("北,店", "○○市 中央,別館", "001"))
+        with self.assertRaises(ValueError):
+            list(facilities.records(body.replace("富山県", "不明").encode(), spec.url, spec))
+
+    def test_shibuya_ward(self):
+        source = "東京都渋谷区食品等営業許可・届出一覧"
+        self.assertEqual(facilities.municipality(source, "東京都", {}), "渋谷区")
 
     def test_facility_columns_by_heading(self):
         spec = facilities.REGISTERS["高松市食品等営業許可施設一覧"]

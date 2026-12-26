@@ -14,11 +14,20 @@
 
 ## 自治体から直接取得する台帳
 
-次の 18 自治体から CSV・Excel を直接取得します。全件 CSV に同じ取得元の行があれば除外します。出典は各自治体の台帳で、Queria が加工しています。`food.permit` の `source_url` は取得したファイルの URL、`fetched_at` は日本時間の取得日です。全件 CSV 由来の行では全件 CSV の URL と取得日が入ります。
+次の 27 自治体から CSV・Excel を直接取得します。全件 CSV に同じ取得元の行があれば除外します。出典は各自治体の台帳で、Queria が加工しています。`food.permit` の `source_url` は取得したファイルの URL、`fetched_at` は日本時間の取得日です。全件 CSV 由来の行では全件 CSV の URL と取得日が入ります。
 
 | 掲載ページ | ライセンス |
 |---|---|
-| [福井県](https://ckan.odp.jig.jp/dataset/jp-fukui-776-odp)（[飲食店以外](https://ckan.odp.jig.jp/dataset/jp-fukui-777-odp)） | CC BY 2.1 JP |
+| [福井県](https://www.pref.fukui.lg.jp/doc/dx-suishin/opendata/list_11.html)（[利用条件](https://www.pref.fukui.lg.jp/doc/dx-suishin/opendata/index.html#odl2)） | CC BY 4.0 |
+| [沖縄県](https://data.bodik.jp/dataset/470007_syokuhin) | CC BY 4.0 |
+| [岐阜県](https://gifu-opendata.pref.gifu.lg.jp/dataset/c11222-058)（[利用条件](https://www.pref.gifu.lg.jp/page/75247.html)） | CC BY 4.0 |
+| [川崎市](https://www.city.kawasaki.jp/350/page/0000093741.html) | CC BY 4.0 |
+| [横須賀市](https://data.bodik.jp/dataset/142018_00_18_syokuhin_all) | CC BY 4.0 |
+| [秋田市](https://www.city.akita.lg.jp/kurashi/kenko/1005368/1010019/1017339.html) | CC BY 4.0 |
+| [大津市](https://www.city.otsu.lg.jp/soshiki/021/1441/od/02594.html)（[利用条件](https://odcs.bodik.jp/252018/tos/)） | CC BY 4.0 |
+| [長崎県](https://data.bodik.jp/dataset/420000_foodbusinesslicense) | CC BY 4.0 |
+| [渋谷区](https://city-shibuya-data.opendata.arcgis.com/items/e68f41ebfa5f4ea490ca9af701d44e02)（[利用条件](https://www.arcgis.com/sharing/rest/content/items/e68f41ebfa5f4ea490ca9af701d44e02?f=json)） | CC BY |
+| [富山県](https://ckan.tdcp.pref.toyama.jp/dataset/syokuhin) | CC0 1.0 |
 | [高松市](https://opendata.smartcity-takamatsu.jp/ckan/dataset/licensed_food_business_facility_list)（[利用規約](https://opendata.smartcity-takamatsu.jp/odp/tos/)） | CC BY 4.0 |
 | [大分市](https://www.city.oita.oita.jp/o095/kenko/hoken/20220908.html) | CC BY 2.1 JP |
 | [福山市](https://data.city.fukuyama.hiroshima.jp/dataset/licensed_food) | CC BY |
@@ -40,8 +49,8 @@
 - 取得には curl を使います。ファイルの選び方と列の対応は [pipelines/facilities.py](pipelines/facilities.py) にあります
 - 施設名・屋号と施設所在地は台帳の施設欄から読み、空欄は NULL にします。営業者名や営業者住所は使いません
 - `food.permit` の `permit_type` は大分県と藤沢市で「許可」です。埼玉県と越谷市は区分の明示がないため、終了年月日があれば「許可」、空欄なら許可番号欄に値があっても「届出」と推定します。他の取得元は NULL です
-- 許可番号がない場合、施設番号や届出管理番号は代入しません。許可年月日がない台帳では許可開始日、三重県では初許可日、藤沢市では施行日、大分市の届出では届出日を使います
-- 市の台帳は公開元の市名を使います。県の台帳は市区町村列または所在地から市区町村名を取得し、判別できない場合は「不明」にします。座標がない場合は下記の方法で補います
+- 許可番号がない場合、施設番号や届出管理番号は代入しません。許可年月日がない台帳では許可開始日、三重県では初許可日、藤沢市では施行日、横須賀市では初施行日、大分市の届出では届出日を使います
+- 市区の台帳は公開元の市区名を使います。県の台帳は市区町村列または所在地から市区町村名を取得し、判別できない場合は「不明」にします。座標がない場合は下記の方法で補います
 
 ## テーブル
 
@@ -49,10 +58,10 @@
 
 | テーブル | 内容 | 行数 |
 | --- | --- | ---: |
-| `food.permit` | 自治体・都道府県が公開した分（83 の取得元） | 749,744 |
+| `food.permit` | 自治体・都道府県が公開した分（83 の取得元） | 753,350 |
 | `food.permit_i2fas` | 厚生労働省 食品衛生申請等システムのオープンデータ由来 | 719,811 |
 
-行数は 2026 年 12 月 22 日に取得したファイルの集計値です。
+行数は 2026 年 12 月 26 日に取得したファイルの集計値です。
 
 ## 使い方
 
@@ -76,9 +85,10 @@ ORDER BY permits DESC;
 - `permit_i2fas` には、掲載に賛同した事業者の施設だけが含まれます
 - 取得元ごとに収録の範囲が違います。`source` が「東京都（保健医療局）食品関係営業許可台帳」の行は許可だけで届出を含まず、許可番号・許可日・有効期限も空です。都の台帳を届出や許可日まで含めて使うときは `metro_tokyo.public_health_centers.food_establishments` を使ってください
 - [埼玉県の一覧](https://www.pref.saitama.lg.jp/a0708/syokuhini-ichiran/ichiran-top.html)は、さいたま市・川越市・川口市・越谷市を除きます。越谷市は市の一覧から取得します。藤沢市の一覧は自動車営業を含み、短期許可を除きます
-- 許可日は一部の取得元で全行が空です（行の多いものは大阪市、東京都渋谷区、東京都の台帳、神戸市、鹿児島県）。値があるのは `permit` で約半数、`permit_i2fas` で半分強の行なので、許可日で絞ると多くの行が落ちます
+- 許可日は一部の取得元で全行が空です（行の多いものは大阪市、東京都の台帳、神戸市、鹿児島県）。値があるのは `permit` で約半数、`permit_i2fas` で半分強の行なので、許可日で絞ると多くの行が落ちます
 - 許可番号は、`permit` では一部の取得元で全行が空、`permit_i2fas` では 4 割強の行が空です
 - 業種名の表記は取得元ごとに違います（「飲食店営業」「飲食店営業(一般飲食店)」など）。業種で絞るときは `LIKE '飲食店営業%'` のように前方一致にしてください
+- 沖縄県・長崎県・渋谷区の全件表には届出も含まれます。沖縄県では営業届にも許可番号があり、長崎県では施設名や所在地が非公開の行もあります。富山県の許可開始日・終了日には原表どおり 2999 年の値があります
 - 廃業した施設や許可期限の切れた施設も残っています
 - 全件 CSV 由来の市区町村名は Japan Food Facilities が正規化したもので、政令指定都市の区は市にまとめ、郡名は外しています。都道府県・市区町村を特定できなかった行は「不明」です
 
