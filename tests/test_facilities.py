@@ -119,6 +119,20 @@ class FacilityTest(unittest.TestCase):
         self.assertEqual((row["name"], row["license_date"], row["expire_date"]), ("北店", "2025-01-02", "2031-03-31"))
         self.assertNotIn("営業者甲", row.values())
 
+    def test_fukui_repeated_address(self):
+        spec = facilities.REGISTERS["福井県食品営業許可取得施設"]
+        header = list(spec.columns.values())
+        for address, expected in [
+            ("福井県○○市中央1丁目○○市中央1丁目2-3", "福井県○○市中央1丁目2-3"),
+            ("福井県○○市中央福井県○○市中央2-3", "福井県○○市中央2-3"),
+            ("福井県○○市中央2-3", "福井県○○市中央2-3"),
+            ("県下一円", "県下一円"),
+        ]:
+            with self.subTest(address=address):
+                values = [address if h == "施設住所" else "" for h in header]
+                (row,) = facilities.read_sheet(iter([header, values]), spec)
+                self.assertEqual(row["address"], expected)
+
     def test_akita_excel_dates(self):
         spec = facilities.REGISTERS["秋田市食品営業許可施設一覧"]
         sheet = [

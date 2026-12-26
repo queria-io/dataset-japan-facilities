@@ -582,6 +582,9 @@ def read_sheet(rows, spec):
                 parts = [str(values[i] or "").strip() for i in positions]
                 sep = " " if field == "address" and spec.merged != ("address", 4) else ""
                 row[field] = sep.join(filter(None, parts))
+        if spec.prefecture == "福井県":
+            # 福井県の施設住所は「福井県＋市町と町名」の後に、市町と町名から始まる所在地が続く。
+            row["address"] = re.sub(r"^福井県(.{3,}?)(?:福井県)?\1", r"福井県\1", row["address"])
         if any(row.values()):
             yield row
 
