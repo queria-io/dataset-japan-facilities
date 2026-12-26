@@ -58,8 +58,8 @@ columns:
       ja: 施設名
       en: Facility name
     description:
-      ja: 直接取得分は台帳の施設名・屋号。記載がなければ NULL
-      en: For directly fetched rows, the facility name or trade name in the register. NULL if not stated
+      ja: 直接取得分は台帳の施設名・屋号。記載がない行と、元データに営業者名が入っている 5 つの取得元の行は NULL
+      en: For directly fetched rows, the facility name or trade name in the register. NULL if not stated, and for the five sources whose original data holds the operator name instead
   - name: name_kana
     title:
       ja: 施設名カナ

@@ -20,6 +20,16 @@ CSV_URL = "https://food.japan-facilities.com/api/facilities-all.csv"
 
 OUTPUT_DIR = Path("data/food")
 
+# 全件 CSV の施設名の欄に、施設名ではなく営業者の氏名・法人名が入っている取得元。
+# 営業者名は公開しない（README）ので、施設名を空にする
+OPERATOR_IN_NAME = {
+    "鹿児島県 鹿児島県食品営業許可施設一覧",
+    "鹿児島市 食品営業許可全施設一覧（2021年6月1日食品衛生法改正以前）",
+    "高崎市食品営業許可施設一覧",
+    "福島市食品営業許可施設一覧",
+    "豊田市 食品営業許可施設一覧（2026年5月31日現在）",
+}
+
 MAX_RETRIES = 2
 
 
@@ -51,11 +61,14 @@ def combine(original: Path, result: Path, fetched_at: str) -> None:
     ):
         reader = csv.reader(src)
         header = next(reader)
+        name, name_kana = header.index("name"), header.index("name_kana")
         source = header.index("sources")
         fields = [*header, "source_url", "fetched_at"]
         writer = csv.writer(dst)
         writer.writerow(fields)
         for row in reader:
+            if row and row[source] in OPERATOR_IN_NAME:
+                row[name] = row[name_kana] = ""
             if row and row[source] not in REGISTERS:
                 writer.writerow([*row, CSV_URL, fetched_at])
         csv.DictWriter(dst, fieldnames=fields).writerows(municipal_rows())
