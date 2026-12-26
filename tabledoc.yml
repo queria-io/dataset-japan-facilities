@@ -7,11 +7,11 @@ description:
   ja: |-
     全国の飲食店、菓子製造業、食肉販売業などの食品営業許可・届出の一覧です。27 自治体の台帳と Japan Food Facilities の全件 CSV を毎週取得し、共通の列に統一しています。自治体から直接取得する台帳の行は、全件 CSV から除いています。
 
-    出典：各自治体の台帳、Japan Food Facilities（各自治体・厚生労働省の食品営業許可のオープンデータを加工）。取得元ごとのライセンスは各行の license_id 列にあります。Queria が加工したものです。市区町村名の判定には、デジタル庁「アドレス・ベース・レジストリ 市区町村マスター」（2026 年 12 月 17 日更新、公共データ利用規約 1.0）を加工して使用しています。
+    出典：各自治体の台帳、Japan Food Facilities（各自治体・厚生労働省の食品営業許可のオープンデータを加工）。取得元ごとのライセンスは各行の license_id 列にあります。Queria が加工したものです。市区町村名の判定には、デジタル庁「アドレス・ベース・レジストリ 市区町村マスター」（公共データ利用規約 1.0）を加工して使用しています。
   en: |-
     This dataset covers food business permits and notifications for restaurants, confectionery manufacturers, meat retailers, and other businesses across Japan. Each week, Queria downloads registers from 27 local governments and the full CSV from Japan Food Facilities. Queria replaces the records for those governments in the CSV with their own registers and standardizes the columns.
 
-    Sources include local government registers and Japan Food Facilities, which compiles open data from local governments and the Ministry of Health, Labour and Welfare. Queria processes the data. The license_id column identifies the license for each row. To identify municipalities, Queria adapted the Digital Agency’s municipality list from the Address Base Registry (updated December 17, 2026, Public Data License 1.0).
+    Sources include local government registers and Japan Food Facilities, which compiles open data from local governments and the Ministry of Health, Labour and Welfare. Queria processes the data. The license_id column identifies the license for each row. To identify municipalities, Queria adapted the Digital Agency’s municipality list from the Address Base Registry (Public Data License 1.0).
 image: cover.png
 topics:
   - 食品営業許可
@@ -45,7 +45,7 @@ sources:
     url: https://i2fas.mhlw.go.jp/faspub/IO_S010303.do
   - id: abr_city
     title: アドレス・ベース・レジストリ 市区町村マスター（Address Base Registry municipality list）
-    url: https://data.address-br.digital.go.jp/mt_city/mt_city_all.csv.zip
+    url: https://dataset.address-br.digital.go.jp/
   - id: fukui_all
     title: 福井県食品営業許可全施設（Fukui Prefecture food business permits）
     url: https://www.pref.fukui.lg.jp/doc/dx-suishin/opendata/list_11.html

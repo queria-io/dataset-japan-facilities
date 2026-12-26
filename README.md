@@ -51,7 +51,7 @@
 - `food.permit` の `permit_type` は大分県と藤沢市で「許可」です。埼玉県と越谷市は区分の明示がないため、終了年月日があれば「許可」、空欄なら許可番号欄に値があっても「届出」と推定します。他の取得元は NULL です
 - 許可番号がない場合、施設番号や届出管理番号は代入しません。許可年月日がない台帳では許可開始日、三重県では初許可日、藤沢市では施行日、横須賀市では初施行日、大分市の届出では届出日を使います
 - 施設の市区町村列があれば `city_raw` に残します。`city` はこの列を優先し、次に所在地の先頭を都道府県別の市区町村名と照合します。郡名の有無にかかわらず町村名を返します。所在地に別の都道府県が明記されていれば、所在地の都道府県を使います。市区の台帳で市区名が省略された場合は公開元の市区名を使い、判別できない場合は「不明」にします
-- [市区町村の一覧](pipelines/municipalities.csv)は、デジタル庁の[アドレス・ベース・レジストリの市区町村マスター](https://data.address-br.digital.go.jp/mt_city/mt_city_all.csv.zip)（2026 年 12 月 17 日更新、[利用規約](https://www.digital.go.jp/policies/base_registry_address_tos)）を Queria が加工しました。`mt_city_all.csv` のうち `ward` と `ablt_date` が空の行から `pref`、`county`、`city` を順に抜き出し、政令指定都市は市単位で収録しています。埼玉県の旧台帳にある北埼玉郡川里村は[合併後の鴻巣市](https://www.city.kounosu.saitama.jp/uploaded/attachment/7751.pdf)として扱います
+- 市区町村名の照合には、Queria の [address_br](https://queria.io/datasets/queria/address_br) の `addresses.cities`（デジタル庁の[アドレス・ベース・レジストリ](https://dataset.address-br.digital.go.jp/)、[利用規約](https://www.digital.go.jp/policies/base_registry_address_tos)）を取得時に読みます。政令指定都市は市単位です。埼玉県の旧台帳にある北埼玉郡川里村は[合併後の鴻巣市](https://www.city.kounosu.saitama.jp/uploaded/attachment/7751.pdf)として扱います
 
 ## テーブル
 
@@ -90,7 +90,7 @@ ORDER BY permits DESC;
 - 許可番号は、`permit` では一部の取得元で全行が空、`permit_i2fas` では 4 割強の行が空です
 - 業種名の表記は取得元ごとに違います（「飲食店営業」「飲食店営業(一般飲食店)」など）。業種で絞るときは `LIKE '飲食店営業%'` のように前方一致にしてください
 - 沖縄県・長崎県・渋谷区の全件表には届出も含まれます。沖縄県では営業届にも許可番号があり、長崎県では施設名や所在地が非公開の行もあります。富山県の許可開始日・終了日には原表どおり 2999 年の値があります
-- 廃業した施設や許可期限の切れた施設も残っています
+- 廃業した施設や許可期限の切れた施設も残っています。廃業日の列がある台帳（沖縄県・長崎県・渋谷区・富山県・大分県）は、記載のある廃業日を `closed_date` に入れています。営業中の施設に絞るときは `closed_date IS NULL` を条件に加えてください
 - 全件 CSV 由来の市区町村名は Japan Food Facilities が正規化したもので、政令指定都市の区は市にまとめ、郡名は外しています。都道府県・市区町村を特定できなかった行は「不明」です
 
 ## 座標の注意

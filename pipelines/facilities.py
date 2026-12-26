@@ -9,10 +9,11 @@ import time
 import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime
-from pathlib import Path
+from functools import cache
 from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
+import duckdb
 import openpyxl
 import xlrd
 
@@ -29,6 +30,8 @@ class Register:
     merged: tuple[str, int] | None = None
     single_file: bool = False
 
+
+ADDRESS_CATALOG = "https://data.queria.io/datasets/queria/address_br/metadata.db"
 
 REGISTERS = {
     "福井県食品営業許可取得施設": Register(
@@ -56,6 +59,7 @@ REGISTERS = {
             "license_no": "許可番号",
             "license_date": "許可年月日",
             "expire_date": "許可満了日",
+            "closed_date": "廃業年月日",
             "phone": "施設電話番号",
             "name_kana": "施設名称_カナ",
             "city_raw": "施設所在地_市区町村",
@@ -149,6 +153,7 @@ REGISTERS = {
             "business_type": "営業の種類",
             "license_date": "許可年月日",
             "expire_date": "許可満了日",
+            "closed_date": "廃業年月日",
             "phone": "営業施設電話番号",
             "name_kana": "営業施設名称、屋号又は商号（フリガナ）",
         },
@@ -166,6 +171,7 @@ REGISTERS = {
             "license_no": "許可番号",
             "license_date": "許可決定日",
             "expire_date": "許可満了日",
+            "closed_date": "廃業日",
             "phone": "施設電話番号",
             "lat": "緯度",
             "lng": "経度",
@@ -182,6 +188,7 @@ REGISTERS = {
             "license_no": "許可番号",
             "license_date": "許可開始日",
             "expire_date": "許可終了日",
+            "closed_date": "廃止日",
             "phone": "施設電話番号",
             "city_raw": "施設市町村",
         },
@@ -387,6 +394,7 @@ REGISTERS = {
             "license_no": "許可番号",
             "license_date": "許可開始日",
             "expire_date": "許可満了日",
+            "closed_date": "廃業年月日",
             "phone": "施設電話番号",
             "lat": "緯度",
             "lng": "経度",
@@ -565,7 +573,7 @@ def read_sheet(rows, spec):
                 raise ValueError("富山県の列ずれを確認してください")
         row = {}
         for field, positions in indexes.items():
-            if field in ("license_date", "expire_date"):
+            if field in ("license_date", "expire_date", "closed_date"):
                 value = values[positions[0]]
                 if columns.get("expire_date") == "許可期間（満了）" and isinstance(value, (int, float)):
                     value = openpyxl.utils.datetime.from_excel(value)
@@ -599,14 +607,21 @@ def records(body, url, spec):
         yield from read_sheet(csv.reader(io.StringIO(text)), spec)
 
 
-def load_municipalities():
+def official_municipalities():
+    """アドレス・ベース・レジストリの市区町村（都道府県、郡、市区町村）。政令指定都市は市だけを返す。"""
+    with duckdb.connect() as db:
+        db.execute("INSTALL ducklake; LOAD ducklake; INSTALL spatial; LOAD spatial")
+        db.execute(f"ATTACH 'ducklake:{ADDRESS_CATALOG}' AS address_br (READ_ONLY)")
+        return db.execute(
+            "SELECT prefecture, coalesce(county, ''), city FROM address_br.addresses.cities WHERE nullif(ward, '') IS NULL"
+        ).fetchall()
+
+
+@cache
+def municipalities():
     names = {}
-    with Path(__file__).with_name("municipalities.csv").open(encoding="utf-8", newline="") as fh:
-        for row in csv.DictReader(fh):
-            city = row["city"]
-            prefixes = names.setdefault(row["prefecture"], {})
-            prefixes[city] = city
-            prefixes[row["county"] + city] = city
+    for prefecture, county, city in official_municipalities():
+        names.setdefault(prefecture, {}).update({city: city, county + city: city})
     # 埼玉県の旧法台帳に残る合併前の住所。川里村は町制施行後に鴻巣市へ合併。
     names["埼玉県"]["北埼玉郡川里村"] = "鴻巣市"
     return {
@@ -615,13 +630,10 @@ def load_municipalities():
     }
 
 
-MUNICIPALITIES = load_municipalities()
-
-
 def municipality(source, prefecture, row):
     def match(text):
         text = "".join(text.split()).removeprefix(prefecture)
-        return next((city for prefix, city in MUNICIPALITIES[prefecture] if text.startswith(prefix)), None)
+        return next((city for prefix, city in municipalities()[prefecture] if text.startswith(prefix)), None)
 
     if row.get("city_raw"):
         city = match(row["city_raw"])
@@ -644,7 +656,7 @@ def facility_prefecture(default, row):
     text = row.get("city_raw") or row["address"]
     if text.startswith(default):
         return default
-    return next((name for name in MUNICIPALITIES if text.startswith(name)), default)
+    return next((name for name in municipalities() if text.startswith(name)), default)
 
 
 def today():

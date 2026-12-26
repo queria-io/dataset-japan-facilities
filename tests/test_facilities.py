@@ -7,6 +7,28 @@ from unittest.mock import patch
 from pipelines import facilities, food
 
 
+CITIES = [
+    ("岐阜県", "", "郡上市"),
+    ("長崎県", "", "大村市"),
+    ("三重県", "", "四日市市"),
+    ("東京都", "", "東村山市"),
+    ("東京都", "", "渋谷区"),
+    ("富山県", "中新川郡", "上市町"),
+    ("石川県", "河北郡", "内灘町"),
+    ("沖縄県", "", "沖縄市"),
+    ("沖縄県", "", "宮古島市"),
+    ("沖縄県", "中頭郡", "北谷町"),
+    ("埼玉県", "", "鴻巣市"),
+]
+
+
+def setUpModule():
+    facilities.municipalities.cache_clear()
+    patcher = patch.object(facilities, "official_municipalities", return_value=CITIES)
+    patcher.start()
+    unittest.addModuleCleanup(patcher.stop)
+
+
 class FacilityTest(unittest.TestCase):
     def test_replace_all_direct_sources(self):
         sources = list(facilities.REGISTERS)
@@ -172,8 +194,8 @@ class FacilityTest(unittest.TestCase):
         spec = facilities.REGISTERS[source]
         body = (
             "施設名称,施設所在地_連結表記,施設所在地_市区町村,営業の種類もしくは営業の形態,"
-            "許可番号,許可決定日,許可満了日,施設電話番号,緯度,経度\n"
-            "北店,中央,東京都渋谷区,飲食店営業,001,2026/11/1,,,,\n"
+            "許可番号,許可決定日,許可満了日,廃業日,施設電話番号,緯度,経度\n"
+            "北店,中央,東京都渋谷区,飲食店営業,001,2024/11/1,2030/11/30,2026/10/1,,,\n"
         ).encode()
         with (
             patch.dict(facilities.REGISTERS, {source: spec}, clear=True),
@@ -182,6 +204,7 @@ class FacilityTest(unittest.TestCase):
         ):
             (row,) = facilities.municipal_rows()
         self.assertEqual((row["city_raw"], row["city"]), ("東京都渋谷区", "渋谷区"))
+        self.assertEqual((row["expire_date"], row["closed_date"]), ("2030-11-30", "2026-10-01"))
 
     def test_shibuya_ward(self):
         source = "東京都渋谷区食品等営業許可・届出一覧"

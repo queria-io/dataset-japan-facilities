@@ -23,7 +23,7 @@
         expire_date,
         sources,
         licenses
-        {% if with_origin %}, source_url, fetched_at{% endif %}
+        {% if with_origin %}, closed_date, source_url, fetched_at{% endif %}
     from read_csv(
         'data/food/facilities-all.csv',
         header = true,
@@ -93,7 +93,7 @@ select
     end as license_id,
     case when {{ jff_in_japan('lat_d', 'lon_d') }} then st_point(lon_d, lat_d) end as geometry
     {% if with_origin %}
-    , source_url, cast(fetched_at as date) as fetched_at,
+    , try_cast(closed_date as date) as closed_date, source_url, cast(fetched_at as date) as fetched_at,
     case
         when sources in ('大分県食品営業許可施設一覧', '藤沢市食品営業許可施設一覧') then '許可'
         -- 許可番号欄に値のある届出もあるため、終了年月日の有無から推定する。
