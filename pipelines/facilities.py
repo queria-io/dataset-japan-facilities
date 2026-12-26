@@ -9,6 +9,7 @@ import time
 import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime
+from pathlib import Path
 from urllib.parse import urljoin
 from zoneinfo import ZoneInfo
 
@@ -160,6 +161,7 @@ REGISTERS = {
         {
             "name": "施設名称",
             "address": "施設所在地_連結表記",
+            "city_raw": "施設所在地_市区町村",
             "business_type": "営業の種類もしくは営業の形態",
             "license_no": "許可番号",
             "license_date": "許可決定日",
@@ -597,16 +599,52 @@ def records(body, url, spec):
         yield from read_sheet(csv.reader(io.StringIO(text)), spec)
 
 
+def load_municipalities():
+    names = {}
+    with Path(__file__).with_name("municipalities.csv").open(encoding="utf-8", newline="") as fh:
+        for row in csv.DictReader(fh):
+            city = row["city"]
+            prefixes = names.setdefault(row["prefecture"], {})
+            prefixes[city] = city
+            prefixes[row["county"] + city] = city
+    # 埼玉県の旧法台帳に残る合併前の住所。川里村は町制施行後に鴻巣市へ合併。
+    names["埼玉県"]["北埼玉郡川里村"] = "鴻巣市"
+    return {
+        prefecture: sorted(prefixes.items(), key=lambda item: len(item[0]), reverse=True)
+        for prefecture, prefixes in names.items()
+    }
+
+
+MUNICIPALITIES = load_municipalities()
+
+
 def municipality(source, prefecture, row):
-    if source.startswith("東京都渋谷区"):
-        return "渋谷区"
-    if not source.startswith(prefecture):
-        return source[: source.index("市") + 1]
+    def match(text):
+        text = "".join(text.split()).removeprefix(prefecture)
+        return next((city for prefix, city in MUNICIPALITIES[prefecture] if text.startswith(prefix)), None)
+
     if row.get("city_raw"):
-        return row["city_raw"]
-    address = row["address"].removeprefix(prefecture)
-    match = re.match(r"(?:[^市町村]+郡)?(四日市市|[^市町村郡]+[市町村])", address)
-    return match[1] if match else "不明"
+        city = match(row["city_raw"])
+        if city:
+            return city
+    address = row.get("address", "")
+    city = match(address)
+    if not city and prefecture == "沖縄県":
+        # 保健所の管轄や施設名の後に、括弧内または空白の後から所在地が始まる。
+        if "（" in address:
+            city = match(address.partition("（")[2])
+        elif "保健所管内" in address:
+            city = match(address.partition("保健所管内")[2])
+    # 市区の台帳では所在地の市区名が省略されることがある。
+    return city or match(source) or "不明"
+
+
+def facility_prefecture(default, row):
+    # 県の管轄と営業所の所在地が異なる場合は、所在地に明記された県を使う。
+    text = row.get("city_raw") or row["address"]
+    if text.startswith(default):
+        return default
+    return next((name for name in MUNICIPALITIES if text.startswith(name)), default)
 
 
 def today():
@@ -622,17 +660,25 @@ def municipal_rows():
             raise ValueError(f"{source}の全件ファイルを確認してください")
         for url in urls:
             body = fetch(url)
+            # 渋谷区はCSVを生成中にステータスだけをJSONで返す。
+            if source.startswith("東京都渋谷区"):
+                for delay in (10, 30, 60):
+                    if not body.startswith(b"{") or json.loads(body).get("status") != "InProgress":
+                        break
+                    time.sleep(delay)
+                    body = fetch(url)
             fetched_at = today()
             count = 0
             for row in records(body, url, spec):
-                city = municipality(source, spec.prefecture, row)
+                prefecture = facility_prefecture(spec.prefecture, row)
+                city = municipality(source, prefecture, row)
                 yield {
                     **row,
                     "sources": source,
                     "licenses": spec.license,
                     "source_url": url,
                     "fetched_at": fetched_at,
-                    "prefecture": spec.prefecture,
+                    "prefecture": prefecture,
                     "city": city,
                     "city_raw": row.get("city_raw") or city,
                 }

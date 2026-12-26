@@ -131,6 +131,58 @@ class FacilityTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(facilities.records(body.replace("富山県", "不明").encode(), spec.url, spec))
 
+    def test_municipality_matches_official_names(self):
+        for prefecture, city in [
+            ("岐阜県", "郡上市"),
+            ("長崎県", "大村市"),
+            ("三重県", "四日市市"),
+            ("東京都", "東村山市"),
+            ("富山県", "上市町"),
+        ]:
+            for prefix in ("", prefecture):
+                with self.subTest(city=city, prefix=prefix):
+                    row = {"address": prefix + city + "中央"}
+                    self.assertEqual(facilities.municipality(prefecture + "食品営業許可", prefecture, row), city)
+
+    def test_municipality_prefers_facility_column_and_handles_county(self):
+        source = "沖縄県食品営業許可・届出"
+        row = {"city_raw": "中頭郡北谷町", "address": "沖縄県沖縄市"}
+        self.assertEqual(facilities.municipality(source, "沖縄県", row), "北谷町")
+        for address, expected in [
+            ("沖縄県 中頭郡 北谷町", "北谷町"),
+            ("宮古保健所管内　（宮古島市）", "宮古島市"),
+            ("宮古保健所管内　宮古島市", "宮古島市"),
+            ("○○市", "不明"),
+            ("", "不明"),
+        ]:
+            with self.subTest(address=address):
+                row = {"city_raw": "", "address": address}
+                self.assertEqual(facilities.municipality(source, "沖縄県", row), expected)
+
+    def test_municipality_matches_prefecture_and_former_village(self):
+        self.assertEqual(facilities.municipality("岐阜県台帳", "岐阜県", {"address": "大村市"}), "不明")
+        self.assertEqual(facilities.municipality("埼玉県台帳", "埼玉県", {"address": "埼玉県北埼玉郡川里村"}), "鴻巣市")
+        row = {"address": "石川県河北郡内灘町"}
+        prefecture = facilities.facility_prefecture("富山県", row)
+        self.assertEqual(prefecture, "石川県")
+        self.assertEqual(facilities.municipality("富山県台帳", prefecture, row), "内灘町")
+
+    def test_shibuya_reads_city_raw_after_csv_generation(self):
+        source = "東京都渋谷区食品等営業許可・届出一覧"
+        spec = facilities.REGISTERS[source]
+        body = (
+            "施設名称,施設所在地_連結表記,施設所在地_市区町村,営業の種類もしくは営業の形態,"
+            "許可番号,許可決定日,許可満了日,施設電話番号,緯度,経度\n"
+            "北店,中央,東京都渋谷区,飲食店営業,001,2026/11/1,,,,\n"
+        ).encode()
+        with (
+            patch.dict(facilities.REGISTERS, {source: spec}, clear=True),
+            patch.object(facilities, "fetch", side_effect=[b'{"status":"InProgress"}', body]),
+            patch.object(facilities.time, "sleep"),
+        ):
+            (row,) = facilities.municipal_rows()
+        self.assertEqual((row["city_raw"], row["city"]), ("東京都渋谷区", "渋谷区"))
+
     def test_shibuya_ward(self):
         source = "東京都渋谷区食品等営業許可・届出一覧"
         self.assertEqual(facilities.municipality(source, "東京都", {}), "渋谷区")

@@ -15,36 +15,17 @@ topics:
   - GIS
 sources:
   - attribution
-  - id: fukui_all
-    title: 福井県食品営業許可全施設
-    url: https://www.pref.fukui.lg.jp/doc/dx-suishin/opendata/list_11.html
-  - id: okinawa
-    title: 沖縄県食品営業許可・届出
-    url: https://data.bodik.jp/dataset/470007_syokuhin
-  - id: gifu_pref
-    title: 岐阜県食品営業許可施設情報
-    url: https://gifu-opendata.pref.gifu.lg.jp/dataset/c11222-058
-  - id: kawasaki
-    title: 川崎市食品営業許可施設情報
-    url: https://www.city.kawasaki.jp/350/page/0000093741.html
-  - id: yokosuka
-    title: 横須賀市食品営業許可施設公開情報
-    url: https://data.bodik.jp/dataset/142018_00_18_syokuhin_all
-  - id: akita
-    title: 秋田市食品営業許可施設一覧
-    url: https://www.city.akita.lg.jp/kurashi/kenko/1005368/1010019/1017339.html
-  - id: otsu
-    title: 大津市食品営業許可施設一覧
-    url: https://www.city.otsu.lg.jp/soshiki/021/1441/od/02594.html
-  - id: nagasaki_pref
-    title: 長崎県 食品営業許可一覧
-    url: https://data.bodik.jp/dataset/420000_foodbusinesslicense
-  - id: shibuya
-    title: 東京都渋谷区食品等営業許可・届出一覧
-    url: https://city-shibuya-data.opendata.arcgis.com/items/e68f41ebfa5f4ea490ca9af701d44e02
-  - id: toyama_pref
-    title: 富山県食品営業許可施設一覧
-    url: https://ckan.tdcp.pref.toyama.jp/dataset/syokuhin
+  - abr_city
+  - fukui_all
+  - okinawa
+  - gifu_pref
+  - kawasaki
+  - yokosuka
+  - akita
+  - otsu
+  - nagasaki_pref
+  - shibuya
+  - toyama_pref
   - takamatsu
   - oita
   - fukuyama
