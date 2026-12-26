@@ -1,10 +1,17 @@
 $schema: https://tabledoc.queria.io/schemas/dataset/v1.json
 name: japan_facilities
-title: Japan Food Facilities
-description: |-
-  全国の食品営業許可・届出の施設一覧（飲食店・菓子製造業・食肉販売業など約 147 万件）です。18 自治体の台帳と Japan Food Facilities の全件 CSV を毎週取得し、共通の列に統一しています。
+title:
+  ja: 全国の食品営業許可・届出
+  en: Japan Food Facilities
+description:
+  ja: |-
+    全国の飲食店、菓子製造業、食肉販売業などの食品営業許可・届出の一覧です。27 自治体の台帳と Japan Food Facilities の全件 CSV を毎週取得し、共通の列に統一しています。自治体から直接取得する台帳の行は、全件 CSV から除いています。
 
-  出典：各自治体の台帳、Japan Food Facilities（各自治体・厚生労働省の食品営業許可のオープンデータを加工）。取得元ごとのライセンスは各行の license_id 列にあります。Queria が加工したものです。
+    出典：各自治体の台帳、Japan Food Facilities（各自治体・厚生労働省の食品営業許可のオープンデータを加工）。取得元ごとのライセンスは各行の license_id 列にあります。Queria が加工したものです。市区町村名の判定には、デジタル庁「アドレス・ベース・レジストリ 市区町村マスター」（公共データ利用規約 1.0）を加工して使用しています。
+  en: |-
+    This dataset covers food business permits and notifications for restaurants, confectionery manufacturers, meat retailers, and other businesses across Japan. Each week, Queria downloads registers from 27 local governments and the full CSV from Japan Food Facilities. Queria replaces the records for those governments in the CSV with their own registers and standardizes the columns.
+
+    Sources include local government registers and Japan Food Facilities, which compiles open data from local governments and the Ministry of Health, Labour and Welfare. Queria processes the data. The license_id column identifies the license for each row. To identify municipalities, Queria adapted the Digital Agency’s municipality list from the Address Base Registry (Public Data License 1.0).
 image: cover.png
 topics:
   - 食品営業許可
@@ -36,67 +43,234 @@ sources:
     url: https://food.japan-facilities.com/attribution.html
   - id: IO_S010303
     url: https://i2fas.mhlw.go.jp/faspub/IO_S010303.do
-  - id: fukui
-    title: 福井県食品営業許可取得施設
-    url: https://ckan.odp.jig.jp/dataset/jp-fukui-776-odp
-  - id: fukui_other
-    title: 福井県食品営業許可取得施設（飲食店以外）
-    url: https://ckan.odp.jig.jp/dataset/jp-fukui-777-odp
+  - id: abr_city
+    title: アドレス・ベース・レジストリ 市区町村マスター（Address Base Registry municipality list）
+    url: https://dataset.address-br.digital.go.jp/
+  - id: fukui_all
+    title: 福井県食品営業許可全施設（Fukui Prefecture food business permits）
+    url: https://www.pref.fukui.lg.jp/doc/dx-suishin/opendata/list_11.html
+  - id: okinawa
+    title: 沖縄県食品営業許可・届出（Okinawa Prefecture food business permits and notifications）
+    url: https://data.bodik.jp/dataset/470007_syokuhin
+  - id: gifu_pref
+    title: 岐阜県食品営業許可施設情報（Gifu Prefecture food business permits）
+    url: https://gifu-opendata.pref.gifu.lg.jp/dataset/c11222-058
+  - id: kawasaki
+    title: 川崎市食品営業許可施設情報（Kawasaki City food business permits）
+    url: https://www.city.kawasaki.jp/350/page/0000093741.html
+  - id: yokosuka
+    title: 横須賀市食品営業許可施設公開情報（Yokosuka City food business permits）
+    url: https://data.bodik.jp/dataset/142018_00_18_syokuhin_all
+  - id: akita
+    title: 秋田市食品営業許可施設一覧（Akita City food business permits）
+    url: https://www.city.akita.lg.jp/kurashi/kenko/1005368/1010019/1017339.html
+  - id: otsu
+    title: 大津市食品営業許可施設一覧（Otsu City food business permits）
+    url: https://www.city.otsu.lg.jp/soshiki/021/1441/od/02594.html
+  - id: nagasaki_pref
+    title: 長崎県 食品営業許可一覧（Nagasaki Prefecture food business permits）
+    url: https://data.bodik.jp/dataset/420000_foodbusinesslicense
+  - id: shibuya
+    title: 東京都渋谷区食品等営業許可・届出一覧（Shibuya City, Tokyo food business permits and notifications）
+    url: https://city-shibuya-data.opendata.arcgis.com/items/e68f41ebfa5f4ea490ca9af701d44e02
+  - id: toyama_pref
+    title: 富山県食品営業許可施設一覧（Toyama Prefecture food business permits）
+    url: https://ckan.tdcp.pref.toyama.jp/dataset/syokuhin
   - id: takamatsu
-    title: 高松市食品等営業許可施設一覧
+    title: 高松市食品等営業許可施設一覧（Takamatsu City food business permits）
     url: https://opendata.smartcity-takamatsu.jp/ckan/dataset/licensed_food_business_facility_list
   - id: oita
-    title: 大分市食品営業許可・届出施設一覧
+    title: 大分市食品営業許可・届出施設一覧（Oita City food business permits and notifications）
     url: https://www.city.oita.oita.jp/o095/kenko/hoken/20220908.html
   - id: fukuyama
-    title: 福山市営業許認可等施設一覧
+    title: 福山市営業許認可等施設一覧（Fukuyama City licensed facilities）
     url: https://data.city.fukuyama.hiroshima.jp/dataset/licensed_food
   - id: toyama
-    title: 富山市食品営業許可施設
+    title: 富山市食品営業許可施設（Toyama City food business permits）
     url: https://opdt.city.toyama.lg.jp/dataset/seikatsu-eisei01
   - id: aomori
-    title: 青森市食品営業許可施設一覧
+    title: 青森市食品営業許可施設一覧（Aomori City food business permits）
     url: https://www.city.aomori.aomori.jp/shisei/jouhokoukai/opendata/1006170/1006184.html
   - id: gifu
-    title: 岐阜市食品等営業許可一覧
+    title: 岐阜市食品等営業許可一覧（Gifu City food business permits）
     url: https://gifu-opendata.pref.gifu.lg.jp/dataset/c212016-072
   - id: suita
-    title: 吹田市食品営業許可施設一覧
+    title: 吹田市食品営業許可施設一覧（Suita City food business permits）
     url: https://www.city.suita.osaka.jp/shisei/1018811/1017120/1017164/1017170.html
   - id: hirakata
-    title: 枚方市食品等営業許可施設一覧
+    title: 枚方市食品等営業許可施設一覧（Hirakata City food business permits）
     url: https://www.city.hirakata.osaka.jp/0000023479.html
   - id: nara
-    title: 奈良市食品営業許可施設
+    title: 奈良市食品営業許可施設（Nara City food business permits）
     url: https://www.city.nara.lg.jp/soshiki/97/10411.html
   - id: utsunomiya
-    title: 宇都宮市食品営業許可施設一覧
+    title: 宇都宮市食品営業許可施設一覧（Utsunomiya City food business permits）
     url: https://catalog.city.utsunomiya.tochigi.jp/dataset/4b5cae93-4640-4b4e-87bb-a5e18042366c
   - id: shizuoka
-    title: 静岡市 食品衛生関係営業許可台帳
+    title: 静岡市 食品衛生関係営業許可台帳（Shizuoka City food sanitation permits）
     url: https://data.bodik.jp/dataset/86a8d652-beb2-41b7-8da6-f9245e04217d
   - id: mie
-    title: 三重県 食品営業許可施設
+    title: 三重県 食品営業許可施設（Mie Prefecture food business permits）
     url: https://data.bodik.jp/dataset/796b84b4-c197-44bd-b852-664a8a423676
   - id: sasebo
-    title: 佐世保市 ［佐世保市］食品営業許可施設一覧
+    title: 佐世保市 ［佐世保市］食品営業許可施設一覧（Sasebo City food business permits）
     url: https://data.bodik.jp/dataset/571df2fc-f781-4a2c-b9d7-09e1637b15fe
   - id: oita_pref
-    title: 大分県食品営業許可施設一覧
+    title: 大分県食品営業許可施設一覧（Oita Prefecture food business permits）
     url: https://data.bodik.jp/dataset/440001_food_business
   - id: saitama
-    title: 埼玉県食品営業許可・届出施設一覧（新法・旧法）
+    title: 埼玉県食品営業許可・届出施設一覧（新法・旧法）（Saitama Prefecture food business permits and notifications under the former and current laws）
     url: https://portal-pref-saitama.hub.arcgis.com/pages/opendatacatalog
   - id: koshigaya
-    title: 越谷市食品営業許可・届出施設一覧
+    title: 越谷市食品営業許可・届出施設一覧（Koshigaya City food business permits and notifications）
     url: https://www.city.koshigaya.saitama.jp/kurashi_shisei/fukushi/hokenjo/shokuhin/20160401.html
   - id: fujisawa
-    title: 藤沢市食品営業許可施設一覧（法人・個人）
+    title: 藤沢市食品営業許可施設一覧（法人・個人）（Fujisawa City food business permits for corporate and individual operators）
     url: https://www.city.fujisawa.kanagawa.jp/seiei/shokuhineisei/opendatabase.html
 contributors:
   - id: food
     title: Japan Food Facilities
     url: https://food.japan-facilities.com/
+    roles:
+      - publisher
+  - id: digital_agency
+    title: デジタル庁（Digital Agency）
+    url: https://dataset.address-br.digital.go.jp/
+    roles:
+      - publisher
+  - id: fukui_pref
+    title: 福井県（Fukui Prefecture）
+    url: https://www.pref.fukui.lg.jp/doc/dx-suishin/opendata/list_11.html
+    roles:
+      - publisher
+  - id: okinawa
+    title: 沖縄県（Okinawa Prefecture）
+    url: https://data.bodik.jp/dataset/470007_syokuhin
+    roles:
+      - publisher
+  - id: gifu_pref
+    title: 岐阜県（Gifu Prefecture）
+    url: https://gifu-opendata.pref.gifu.lg.jp/dataset/c11222-058
+    roles:
+      - publisher
+  - id: kawasaki
+    title: 川崎市（Kawasaki City）
+    url: https://www.city.kawasaki.jp/350/page/0000093741.html
+    roles:
+      - publisher
+  - id: yokosuka
+    title: 横須賀市（Yokosuka City）
+    url: https://data.bodik.jp/dataset/142018_00_18_syokuhin_all
+    roles:
+      - publisher
+  - id: akita
+    title: 秋田市（Akita City）
+    url: https://www.city.akita.lg.jp/kurashi/kenko/1005368/1010019/1017339.html
+    roles:
+      - publisher
+  - id: otsu
+    title: 大津市（Otsu City）
+    url: https://www.city.otsu.lg.jp/soshiki/021/1441/od/02594.html
+    roles:
+      - publisher
+  - id: nagasaki_pref
+    title: 長崎県（Nagasaki Prefecture）
+    url: https://data.bodik.jp/dataset/420000_foodbusinesslicense
+    roles:
+      - publisher
+  - id: shibuya
+    title: 東京都渋谷区（Shibuya City, Tokyo）
+    url: https://city-shibuya-data.opendata.arcgis.com/items/e68f41ebfa5f4ea490ca9af701d44e02
+    roles:
+      - publisher
+  - id: toyama_pref
+    title: 富山県（Toyama Prefecture）
+    url: https://ckan.tdcp.pref.toyama.jp/dataset/syokuhin
+    roles:
+      - publisher
+  - id: takamatsu
+    title: 高松市（Takamatsu City）
+    url: https://opendata.smartcity-takamatsu.jp/ckan/dataset/licensed_food_business_facility_list
+    roles:
+      - publisher
+  - id: oita
+    title: 大分市（Oita City）
+    url: https://www.city.oita.oita.jp/o095/kenko/hoken/20220908.html
+    roles:
+      - publisher
+  - id: fukuyama
+    title: 福山市（Fukuyama City）
+    url: https://data.city.fukuyama.hiroshima.jp/dataset/licensed_food
+    roles:
+      - publisher
+  - id: toyama
+    title: 富山市（Toyama City）
+    url: https://opdt.city.toyama.lg.jp/dataset/seikatsu-eisei01
+    roles:
+      - publisher
+  - id: aomori
+    title: 青森市（Aomori City）
+    url: https://www.city.aomori.aomori.jp/shisei/jouhokoukai/opendata/1006170/1006184.html
+    roles:
+      - publisher
+  - id: gifu
+    title: 岐阜市（Gifu City）
+    url: https://gifu-opendata.pref.gifu.lg.jp/dataset/c212016-072
+    roles:
+      - publisher
+  - id: suita
+    title: 吹田市（Suita City）
+    url: https://www.city.suita.osaka.jp/shisei/1018811/1017120/1017164/1017170.html
+    roles:
+      - publisher
+  - id: hirakata
+    title: 枚方市（Hirakata City）
+    url: https://www.city.hirakata.osaka.jp/0000023479.html
+    roles:
+      - publisher
+  - id: nara
+    title: 奈良市（Nara City）
+    url: https://www.city.nara.lg.jp/soshiki/97/10411.html
+    roles:
+      - publisher
+  - id: utsunomiya
+    title: 宇都宮市（Utsunomiya City）
+    url: https://catalog.city.utsunomiya.tochigi.jp/dataset/4b5cae93-4640-4b4e-87bb-a5e18042366c
+    roles:
+      - publisher
+  - id: shizuoka
+    title: 静岡市（Shizuoka City）
+    url: https://data.bodik.jp/dataset/86a8d652-beb2-41b7-8da6-f9245e04217d
+    roles:
+      - publisher
+  - id: mie
+    title: 三重県（Mie Prefecture）
+    url: https://data.bodik.jp/dataset/796b84b4-c197-44bd-b852-664a8a423676
+    roles:
+      - publisher
+  - id: sasebo
+    title: 佐世保市（Sasebo City）
+    url: https://data.bodik.jp/dataset/571df2fc-f781-4a2c-b9d7-09e1637b15fe
+    roles:
+      - publisher
+  - id: oita_pref
+    title: 大分県（Oita Prefecture）
+    url: https://data.bodik.jp/dataset/440001_food_business
+    roles:
+      - publisher
+  - id: saitama
+    title: 埼玉県（Saitama Prefecture）
+    url: https://portal-pref-saitama.hub.arcgis.com/pages/opendatacatalog
+    roles:
+      - publisher
+  - id: koshigaya
+    title: 越谷市（Koshigaya City）
+    url: https://www.city.koshigaya.saitama.jp/kurashi_shisei/fukushi/hokenjo/shokuhin/20160401.html
+    roles:
+      - publisher
+  - id: fujisawa
+    title: 藤沢市（Fujisawa City）
+    url: https://www.city.fujisawa.kanagawa.jp/seiei/shokuhineisei/opendatabase.html
     roles:
       - publisher
 spatial_coverage:

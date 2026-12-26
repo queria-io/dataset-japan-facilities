@@ -5,9 +5,9 @@ title:
 description: |-
   自治体・都道府県が公開した食品営業許可・届出の施設一覧です。1 行が許可・届出 1 件です。
 
-  - 取得元ごとに収録範囲とライセンス（`license_id`）が違います。18 自治体から台帳を直接取得し、その他は Japan Food Facilities の全件 CSV から取得します
+  - 取得元ごとに収録範囲とライセンス（`license_id`）が違います。27 自治体から台帳を直接取得し、その他は Japan Food Facilities の全件 CSV から取得します
   - 千葉県など 7 県は行が無く、`permit_i2fas` にだけあります。全国を見るときは 2 つのテーブルを `UNION ALL` してください
-  - 廃業した施設や許可期限の切れた施設も残っています
+  - 廃業した施設や許可期限の切れた施設も残っています。廃業日の分かる行は `closed_date` に入ります
 topics:
   - 食品営業許可
   - 飲食店
@@ -15,8 +15,17 @@ topics:
   - GIS
 sources:
   - attribution
-  - fukui
-  - fukui_other
+  - abr_city
+  - fukui_all
+  - okinawa
+  - gifu_pref
+  - kawasaki
+  - yokosuka
+  - akita
+  - otsu
+  - nagasaki_pref
+  - shibuya
+  - toyama_pref
   - takamatsu
   - oita
   - fukuyama
@@ -116,8 +125,8 @@ columns:
       ja: 許可日
       en: Permit date
     description:
-      ja: 許可年月日。記載がない台帳では許可開始日、三重県では初許可日、藤沢市では施行日、大分市の届出では届出日
-      en: Date of the permit. For registers that do not state it, the permit start date; for 三重県, the first permit date; for 藤沢市, the effective date; for notifications of 大分市, the notification date
+      ja: 許可年月日。記載がない台帳では許可開始日、三重県では初許可日、藤沢市では施行日、横須賀市では初施行日、大分市の届出では届出日
+      en: Date of the permit. For registers that do not state it, the permit start date; for 三重県, the first permit date; for 藤沢市, the effective date; for 横須賀市, the initial effective date; for notifications of 大分市, the notification date
   - name: expire_date
     title:
       ja: 有効期限
@@ -125,6 +134,13 @@ columns:
     description:
       ja: 許可の有効期限。過ぎていても行は残っている
       en: Expiration date of the permit. Rows remain even after it has passed
+  - name: closed_date
+    title:
+      ja: 廃業日
+      en: Closing date
+    description:
+      ja: 台帳に廃業日の列がある沖縄県・長崎県・渋谷区・富山県・大分県で、廃業した施設の廃業日。値のある行は有効期限が残っていても営業していない。その他の取得元は NULL
+      en: Closing date of closed facilities, for the registers that have the column (沖縄県, 長崎県, 渋谷区, 富山県, and 大分県). A facility with a value is no longer operating even if its permit has not expired. NULL for other sources
   - name: source
     title:
       ja: 取得元
