@@ -104,4 +104,6 @@ spatial_coverage:
 update_frequency: weekly
 schemas:
   - name: food
-    title: 食品営業許可・届出
+    title:
+      ja: 食品営業許可・届出
+      en: Food business permits and notifications
