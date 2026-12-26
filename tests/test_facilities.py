@@ -8,6 +8,25 @@ from pipelines import facilities, food
 
 
 class FacilityTest(unittest.TestCase):
+    def test_blank_name_when_it_holds_the_operator(self):
+        header = ["name", "name_kana", "address", "sources"]
+        blanked = sorted(food.OPERATOR_IN_NAME)
+        with TemporaryDirectory(dir=".") as tmp:
+            src, dst = Path(tmp) / "in.csv", Path(tmp) / "out.csv"
+            with src.open("w", newline="") as fh:
+                writer = csv.writer(fh)
+                writer.writerow(header)
+                for source in [*blanked, "対象外"]:
+                    writer.writerow(["営業者甲", "エイギョウシャ", "○○市中央", source])
+            with patch.object(food, "municipal_rows", return_value=[]):
+                food.combine(src, dst, "2026-12-27")
+            with dst.open(newline="") as fh:
+                *rows, other = csv.DictReader(fh)
+        self.assertEqual([r["sources"] for r in rows], blanked)
+        for r in rows:
+            self.assertEqual((r["name"], r["name_kana"], r["address"]), ("", "", "○○市中央"))
+        self.assertEqual((other["name"], other["name_kana"]), ("営業者甲", "エイギョウシャ"))
+
     def test_replace_all_direct_sources(self):
         sources = list(facilities.REGISTERS)
         self.assertEqual(len(sources), 18)
