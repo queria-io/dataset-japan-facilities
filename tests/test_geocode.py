@@ -57,7 +57,7 @@ class GeocodeTest(unittest.TestCase):
               case when i <= 2 then '中央' when i < 8 then '町' || i end as address,
               case when i=0 then '34' end lat, case when i=0 then '135' end lng,
               null geocoding_level, null phone, null license_no, null license_date, null expire_date,
-              '市' sources, 'CC BY' licenses, null source_url, null fetched_at
+              '市' sources, 'CC BY' licenses, null closed_date, null source_url, null fetched_at
             from range(9) t(i)
         """)
         macros = Path("macros/jff.sql").read_text()

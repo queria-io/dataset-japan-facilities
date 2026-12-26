@@ -63,14 +63,14 @@ def combine(original: Path, result: Path, fetched_at: str) -> None:
         header = next(reader)
         name, name_kana = header.index("name"), header.index("name_kana")
         source = header.index("sources")
-        fields = [*header, "source_url", "fetched_at"]
+        fields = [*header, "closed_date", "source_url", "fetched_at"]
         writer = csv.writer(dst)
         writer.writerow(fields)
         for row in reader:
             if row and row[source] in OPERATOR_IN_NAME:
                 row[name] = row[name_kana] = ""
             if row and row[source] not in REGISTERS:
-                writer.writerow([*row, CSV_URL, fetched_at])
+                writer.writerow([*row, "", CSV_URL, fetched_at])
         csv.DictWriter(dst, fieldnames=fields).writerows(municipal_rows())
 
 
