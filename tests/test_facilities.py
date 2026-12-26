@@ -306,11 +306,11 @@ class FacilityTest(unittest.TestCase):
         spec = facilities.REGISTERS["大分県食品営業許可施設一覧"]
         body = (
             "施設名称,施設名称_カナ,所在地_連結表記,施設所在地_市区町村,営業の種類,許可番号,"
-            "許可年月日,許可開始日,許可満了日,施設電話番号,経度,緯度\n"
-            "北店,,○○市中央,○○市,飲食店営業,001,,2024/6/1,,,131.5,33.2\n"
+            "許可年月日,許可開始日,許可満了日,廃業年月日,施設電話番号,経度,緯度\n"
+            "北店,,○○市中央,○○市,飲食店営業,001,,2024/6/1,,2026/9/30,,131.5,33.2\n"
         ).encode("utf-8-sig")
         (row,) = facilities.records(body, spec.url, spec)
-        self.assertEqual((row["license_date"], row["lat"], row["lng"]), ("2024-06-01", "33.2", "131.5"))
+        self.assertEqual((row["license_date"], row["closed_date"], row["lat"], row["lng"]), ("2024-06-01", "2026-09-30", "33.2", "131.5"))
 
     def test_koshigaya_facility_only(self):
         spec = facilities.REGISTERS["越谷市食品営業許可・届出施設一覧"]
