@@ -14,12 +14,20 @@ description:
     Sources include local government registers and Japan Food Facilities, which compiles open data from local governments and the Ministry of Health, Labour and Welfare. Queria processes the data. The license_id column identifies the license for each row. To identify municipalities, Queria adapted the Digital Agency’s municipality list from the Address Base Registry (Public Data License 1.0).
 image: cover.png
 topics:
-  - 食品営業許可
-  - 飲食店
-  - 施設
-  - POI
-  - 保健所
-  - GIS
+  ja:
+    - 食品営業許可
+    - 飲食店
+    - 施設
+    - POI
+    - 保健所
+    - GIS
+  en:
+    - food business permits
+    - restaurants
+    - facilities
+    - POI
+    - public health centers
+    - GIS
 language: ja
 licenses:
   - CC-BY-4.0
