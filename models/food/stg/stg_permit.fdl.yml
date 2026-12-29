@@ -1,3 +1,4 @@
-$schema: https://tabledoc.queria.io/schemas/table/v1.json
+$schema: https://fdl.queria.io/schemas/table/v1.json
+table: food.stg_permit
 description: 自治体の許可・届出に座標の問い合わせ用の所在地を加えた表。Python モデルから参照するため実体化しています。
 hidden: true
