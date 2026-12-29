@@ -1,3 +1,4 @@
-$schema: https://tabledoc.queria.io/schemas/table/v1.json
+$schema: https://fdl.queria.io/schemas/table/v1.json
+table: food.raw_permit_i2fas
 description: Japan Food Facilities の全件 CSV のうち、厚生労働省 食品衛生申請等システム由来の行。全列 VARCHAR。
 hidden: true

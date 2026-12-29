@@ -1,3 +1,4 @@
-$schema: https://tabledoc.queria.io/schemas/table/v1.json
+$schema: https://fdl.queria.io/schemas/table/v1.json
+table: food.raw_permit
 description: 27 自治体の台帳と、それらの取得元および厚生労働省の行を除いた Japan Food Facilities の全件 CSV を共通の列にまとめたもの。全列 VARCHAR。
 hidden: true

@@ -1,3 +1,4 @@
-$schema: https://tabledoc.queria.io/schemas/table/v1.json
+$schema: https://fdl.queria.io/schemas/table/v1.json
+table: food.int_geocode
 description: 座標のない施設の所在地ごとの一括変換結果です。
 hidden: true
