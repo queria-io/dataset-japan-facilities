@@ -26,6 +26,6 @@ jobs:
       - run: uv run dbt build --profiles-dir ci
         env:
           PYTHONPATH: .
-          QUERIA_API_KEY: ${{ secrets.QUERIA_API_KEY }}
-      - name: Count coordinates by source and level
+          QUERIA_GEOCODE_OFFLINE: "1"
+      - name: Count source coordinates by source and level
         run: uv run python ci/coordinates.py

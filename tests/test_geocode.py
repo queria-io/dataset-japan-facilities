@@ -12,7 +12,16 @@ from pipelines import geocode
 
 
 class GeocodeTest(unittest.TestCase):
-    @patch.dict("os.environ", {"QUERIA_API_KEY": "test"})
+    @patch.dict("os.environ", {"QUERIA_GEOCODE_OFFLINE": "1"})
+    def test_offline(self):
+        with patch.object(geocode, "request") as request:
+            rows = geocode.geocode(["a", "b"])
+            request.assert_not_called()
+            self.assertEqual(rows.schema, geocode.SCHEMA)
+            self.assertEqual(rows["address"].to_pylist(), ["a", "b"])
+            self.assertEqual(rows["latitude"].null_count, 2)
+
+    @patch.object(geocode.queria_token, "geocoder_token", lambda: "test", create=True)
     @patch("pipelines.geocode.time.sleep")
     def test_retry_and_batch_size(self, sleep):
         addresses = [f"○○市中央{i}" for i in range(26)]
@@ -33,10 +42,10 @@ class GeocodeTest(unittest.TestCase):
         self.assertEqual(sizes, [25, 25, 1])
         self.assertEqual(result["address"].to_pylist(), addresses)
 
-    @patch.dict("os.environ", {"QUERIA_API_KEY": "test"})
+    @patch.object(geocode.queria_token, "geocoder_token", lambda: "test", create=True)
     @patch("pipelines.geocode.time.sleep")
     def test_failure_limit(self, sleep):
-        def batch(chunk, key):
+        def batch(chunk):
             if chunk[0] == "0":
                 raise TimeoutError()
             return [{"address": a} for a in chunk]
@@ -53,7 +62,7 @@ class GeocodeTest(unittest.TestCase):
         db.execute("load spatial")
         db.execute("""
             create table raw_permit as select '奈良県' prefecture, '奈良市' city, null city_raw,
-              i::varchar as name, null name_kana, null business_type,
+              i::varchar as name, null name_kana, null::varchar business_type,
               case when i <= 2 then '中央' when i < 8 then '町' || i end as address,
               case when i=0 then '34' end lat, case when i=0 then '135' end lng,
               null geocoding_level, null phone, null license_no, null license_date, null expire_date,
