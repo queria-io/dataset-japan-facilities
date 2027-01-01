@@ -272,12 +272,26 @@ class FacilityTest(unittest.TestCase):
         ).encode()
         with (
             patch.dict(facilities.REGISTERS, {source: spec}, clear=True),
-            patch.object(facilities, "fetch", side_effect=[b'{"status":"InProgress"}', body]),
+            patch.object(facilities, "fetch", side_effect=[b'\xef\xbb\xbf {"status":"InProgress"}', body]),
             patch.object(facilities.time, "sleep"),
         ):
             (row,) = facilities.municipal_rows()
         self.assertEqual((row["city_raw"], row["city"]), ("東京都渋谷区", "渋谷区"))
         self.assertEqual((row["expire_date"], row["closed_date"]), ("2030-11-30", "2026-10-01"))
+
+    def test_register_retries_invalid_header_once(self):
+        spec = facilities.Register("https://example.org/data.csv", "東京都", "CC BY", {"name": "施設名称", "address": "住所"})
+        with (
+            patch.object(facilities, "fetch", side_effect=[b"<html>", "施設名称,住所\n北店,中央\n".encode()]),
+            patch.object(facilities.time, "sleep"),
+        ):
+            self.assertEqual(list(facilities.register_records("台帳", spec.url, spec)), [{"name": "北店", "address": "中央"}])
+        with (
+            patch.object(facilities, "fetch", return_value="施設名,住所\n".encode()),
+            patch.object(facilities.time, "sleep"),
+            self.assertRaisesRegex(facilities.MissingHeader, "台帳.*施設名称"),
+        ):
+            list(facilities.register_records("台帳", spec.url, spec))
 
     def test_shibuya_ward(self):
         source = "東京都渋谷区食品等営業許可・届出一覧"

@@ -568,6 +568,10 @@ def as_date(value):
     return date(year, int(month), int(day)).isoformat()
 
 
+class MissingHeader(ValueError):
+    pass
+
+
 def read_sheet(rows, spec):
     for _ in range(spec.skip):
         next(rows)
@@ -595,6 +599,9 @@ def read_sheet(rows, spec):
             raise ValueError(f"{field}の結合見出しが変わりました")
         header[start + 1 : start + width] = [field + str(i) for i in range(2, width + 1)]
         columns = {**columns, dest: " ".join(header[start : start + width])}
+    missing = [field for fields in columns.values() for field in fields.split() if field not in header]
+    if missing:
+        raise MissingHeader(f"見出しがありません: {', '.join(missing)}")
     indexes = {k: [header.index(f) for f in fields.split()] for k, fields in columns.items()}
     for values in rows:
         if not values:
@@ -706,6 +713,30 @@ def today():
     return datetime.now(ZoneInfo("Asia/Tokyo")).date().isoformat()
 
 
+def register_records(source, url, spec):
+    # 見出しの検査は最初の行を返す前に終わる。途中まで読んだファイルは再取得しない。
+    for delay in (0, 10, 30, 60):
+        if delay:
+            time.sleep(delay)
+        body = fetch(url)
+        if source.startswith("東京都渋谷区") and body.removeprefix(b"\xef\xbb\xbf").lstrip().startswith(b"{"):
+            if json.loads(body).get("status") != "InProgress":
+                raise ValueError(f"{source} の CSV の生成に失敗しました: {url}")
+            continue
+        rows = records(body, url, spec)
+        try:
+            first = next(rows, None)
+        except MissingHeader as exc:
+            if delay:
+                raise MissingHeader(f"{source} {url}: {exc}") from exc
+            continue
+        if first is not None:
+            yield first
+            yield from rows
+        return
+    raise TimeoutError(f"{source} の CSV を生成中です: {url}")
+
+
 def municipal_rows():
     for source, spec in REGISTERS.items():
         urls = files(source, spec)
@@ -714,17 +745,9 @@ def municipal_rows():
         if spec.single_file and len(urls) != 1:
             raise ValueError(f"{source}の全件ファイルを確認してください")
         for url in urls:
-            body = fetch(url)
-            # 渋谷区はCSVを生成中にステータスだけをJSONで返す。
-            if source.startswith("東京都渋谷区"):
-                for delay in (10, 30, 60):
-                    if not body.startswith(b"{") or json.loads(body).get("status") != "InProgress":
-                        break
-                    time.sleep(delay)
-                    body = fetch(url)
             fetched_at = today()
             count = 0
-            for row in records(body, url, spec):
+            for row in register_records(source, url, spec):
                 prefecture = facility_prefecture(spec.prefecture, row)
                 city = municipality(source, prefecture, row)
                 yield {
