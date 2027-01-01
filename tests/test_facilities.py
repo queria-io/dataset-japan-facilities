@@ -1,8 +1,11 @@
 import csv
+import io
+import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import call, patch
+from zipfile import ZipFile
 
 from pipelines import facilities, food
 
@@ -27,6 +30,43 @@ def setUpModule():
     patcher = patch.object(facilities, "official_municipalities", return_value=CITIES)
     patcher.start()
     unittest.addModuleCleanup(patcher.stop)
+
+
+@patch("pipelines.facilities.time.sleep")
+@patch("pipelines.facilities.subprocess.run")
+class ToyamaFetchTest(unittest.TestCase):
+    url = "https://opdt.city.toyama.lg.jp/download/test.xlsx"
+
+    def test_retries_from_scratch(self, run, sleep):
+        buf = io.BytesIO()
+        with ZipFile(buf, "w") as archive:
+            archive.writestr("data", b"ok")
+        body = buf.getvalue()
+        responses = iter([(22, "500"), (22, "502"), (56, "200"), (0, "200"), (0, "200")])
+
+        def download(args, **kwargs):
+            code, status = next(responses)
+            target = Path(args[args.index("--output") + 1])
+            self.assertFalse(target.exists())
+            target.write_bytes(body if run.call_count == 5 else body[:10])
+            return subprocess.CompletedProcess(args, code, stdout=status)
+
+        run.side_effect = download
+        with self.assertLogs(level="WARNING"):
+            self.assertEqual(facilities.fetch(self.url), body)
+        self.assertEqual(sleep.call_args_list, [call(n) for n in (2, 5, 10, 20, 40)])
+
+    def test_empty_response_stops_after_five_attempts(self, run, sleep):
+        run.return_value = subprocess.CompletedProcess(["curl"], 52, stdout="000")
+        with self.assertLogs(level="WARNING"), self.assertRaises(subprocess.CalledProcessError):
+            facilities.fetch(facilities.REGISTERS["富山市食品営業許可施設"].url)
+        self.assertEqual(run.call_count, 5)
+
+    def test_does_not_retry_missing_file(self, run, sleep):
+        run.return_value = subprocess.CompletedProcess(["curl"], 22, stdout="404")
+        with self.assertRaises(subprocess.CalledProcessError):
+            facilities.fetch(self.url)
+        self.assertEqual(run.call_count, 1)
 
 
 class FacilityTest(unittest.TestCase):

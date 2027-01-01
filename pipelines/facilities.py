@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+import logging
 import re
 import subprocess
 import time
@@ -10,7 +11,10 @@ import unicodedata
 from dataclasses import dataclass
 from datetime import date, datetime
 from functools import cache
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from urllib.parse import urljoin
+from zipfile import is_zipfile
 from zoneinfo import ZoneInfo
 
 import duckdb
@@ -446,8 +450,44 @@ REGISTERS = {
 }
 
 
+def fetch_toyama(url):
+    # curl の通常の --retry は受信中の TLS 切断 (56) を拾わない。
+    # 試行ごとに別ファイルを使い、途中まで届いた本文が次の応答に混ざるのを防ぐ。
+    with TemporaryDirectory() as tmp:
+        for attempt, delay in enumerate((5, 10, 20, 40, 0)):
+            path = Path(tmp) / str(attempt)
+            result = subprocess.run(
+                [
+                    "curl", "--proto", "=https", "-fsSL", "--max-time", "120",
+                    "--output", str(path), "--write-out", "%{http_code}", "--", url,
+                ],
+                stdout=subprocess.PIPE,
+                text=True,
+            )
+            if result.returncode == 0:
+                if not url.endswith(".xlsx") or is_zipfile(path):
+                    return path.read_bytes()
+                error = ValueError("富山市の Excel ファイルが途中で切れているか、形式が異なります")
+            else:
+                status = int(result.stdout or "0")
+                transient = result.returncode in {6, 7, 18, 28, 35, 52, 55, 56, 92}
+                if result.returncode == 22:
+                    transient = status in {408, 429} or 500 <= status < 600
+                if not transient:
+                    result.check_returncode()
+                error = subprocess.CalledProcessError(result.returncode, result.args)
+            if not delay:
+                raise error
+            logging.warning("富山市の台帳を %d 秒後に再取得します (curl=%d, HTTP=%s): %s",
+                            delay, result.returncode, result.stdout, url)
+            time.sleep(delay)
+
+
 def fetch(url):
     time.sleep(2)
+    if url.startswith("https://opdt.city.toyama.lg.jp/"):
+        return fetch_toyama(url)
+
     return subprocess.check_output(
         [
             "curl",
